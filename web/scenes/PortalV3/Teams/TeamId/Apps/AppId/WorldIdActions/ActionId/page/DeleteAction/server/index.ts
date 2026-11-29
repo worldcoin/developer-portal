@@ -10,7 +10,7 @@ import { getSdk as getActionWithAppSdk } from "@/scenes/common/Teams/TeamId/Apps
 
 // `wid/waf/<window>/<index>`, with `/<epoch>` after an emergency key rotation.
 // Keep in sync with the pattern in get-rp-usage.graphql.
-const BOT_FENCE_ACTION_PATTERN = /^wid\/waf\/[0-9]+\/[0-9]+(\/[0-9]+)?$/;
+const BOT_PREVENTION_ACTION_PATTERN = /^wid\/waf\/[0-9]+\/[0-9]+(\/[0-9]+)?$/;
 
 export async function deleteActionV4ServerSide(
   actionId: string,
@@ -63,14 +63,15 @@ export async function deleteActionV4ServerSide(
     });
   }
 
-  // Deleting an action cascades to its nullifiers, which Bot Fence bills from.
-  if (BOT_FENCE_ACTION_PATTERN.test(action_v4_by_pk.action)) {
-    logger.warn("Attempted to delete Bot Fence action", {
+  // Deleting an action cascades to its nullifiers, which World ID Bot Prevention
+  // bills from.
+  if (BOT_PREVENTION_ACTION_PATTERN.test(action_v4_by_pk.action)) {
+    logger.warn("Attempted to delete World ID Bot Prevention action", {
       action_id: actionId,
       app_id: appId,
     });
     return errorFormAction({
-      message: "Bot Fence actions can't be deleted",
+      message: "World ID Bot Prevention actions can't be deleted",
     });
   }
 
