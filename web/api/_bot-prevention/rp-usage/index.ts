@@ -38,7 +38,7 @@ const schema = yup
   .noUnknown();
 
 /**
- * POST /api/_bot-fence/rp-usage
+ * POST /api/_bot-prevention/rp-usage (and the legacy /api/_bot-fence/rp-usage)
  *
  * Counts new nullifiers for World ID Bot Prevention actions of one RP in
  * [from, to), as unix seconds.
