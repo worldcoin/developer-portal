@@ -1,5 +1,4 @@
 import { POST } from "@/api/_bot-prevention/rp-usage";
-import { POST as legacyRoutePOST } from "@/app/api/%5Fbot-fence/rp-usage/route";
 import { POST as routePOST } from "@/app/api/%5Fbot-prevention/rp-usage/route";
 import { NextRequest } from "next/server";
 
@@ -80,43 +79,49 @@ describe("/api/_bot-prevention/rp-usage [auth]", () => {
 // #endregion
 
 // #region Routes
-// Metering still calls the legacy path until it switches to the new one.
-describe.each([
-  ["/api/_bot-prevention/rp-usage", routePOST],
-  ["/api/_bot-fence/rp-usage", legacyRoutePOST],
-])("%s [route]", (path, routeHandler) => {
-  it("is served by the usage handler", () => {
-    expect(routeHandler).toBe(POST);
-  });
-
-  it("returns usage for a valid token", async () => {
-    GetRpUsage.mockResolvedValue(usage(3, null));
-
-    const res = (await routeHandler(
-      createRequest({ rp_id: RP_ID, from: FROM, to: TO }, undefined, path),
-    ))!;
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ rp_id: RP_ID, count: 3 });
-  });
-
-  it.each([
-    ["a missing", null],
-    ["a wrong", "Bearer nope"],
-  ])("returns 403 permission_denied for %s token", async (_, authorization) => {
-    const res = (await routeHandler(
-      createRequest({ rp_id: RP_ID, from: FROM, to: TO }, authorization, path),
-    ))!;
-
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({
-      code: "permission_denied",
-      detail: "You do not have permission to perform this action.",
-      attribute: null,
+describe.each([["/api/_bot-prevention/rp-usage", routePOST]])(
+  "%s [route]",
+  (path, routeHandler) => {
+    it("is served by the usage handler", () => {
+      expect(routeHandler).toBe(POST);
     });
-    expect(GetRpUsage).not.toHaveBeenCalled();
-  });
-});
+
+    it("returns usage for a valid token", async () => {
+      GetRpUsage.mockResolvedValue(usage(3, null));
+
+      const res = (await routeHandler(
+        createRequest({ rp_id: RP_ID, from: FROM, to: TO }, undefined, path),
+      ))!;
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ rp_id: RP_ID, count: 3 });
+    });
+
+    it.each([
+      ["a missing", null],
+      ["a wrong", "Bearer nope"],
+    ])(
+      "returns 403 permission_denied for %s token",
+      async (_, authorization) => {
+        const res = (await routeHandler(
+          createRequest(
+            { rp_id: RP_ID, from: FROM, to: TO },
+            authorization,
+            path,
+          ),
+        ))!;
+
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({
+          code: "permission_denied",
+          detail: "You do not have permission to perform this action.",
+          attribute: null,
+        });
+        expect(GetRpUsage).not.toHaveBeenCalled();
+      },
+    );
+  },
+);
 // #endregion
 
 // #region Validation
