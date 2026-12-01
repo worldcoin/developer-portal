@@ -146,8 +146,8 @@ importers:
         specifier: ^1.11.13
         version: 1.11.13
       dd-trace:
-        specifier: 5.137.0
-        version: 5.137.0
+        specifier: 6.27.0
+        version: 6.27.0
       dompurify:
         specifier: 3.4.18
         version: 3.4.18
@@ -3850,9 +3850,9 @@ packages:
     resolution: {integrity: sha512-TyyeGcjx0YeThAI9fTFtgsvj5qd4R+aGfVmXiUhevbgzWFDr7IK4tv4YjE6jaGzLHQTchk4h7DHdr5q4WGgaZw==}
     engines: {node: '>=12.17'}
 
-  dd-trace@5.137.0:
-    resolution: {integrity: sha512-GxWAp+bXRgke/XJ6iJboFasnAT0GJ9FVjL1MEKEcr+m8+WTUAOCHthLOglS4zAMe8CA0LDtTcxZu+xr2AvJc3A==}
-    engines: {node: '>=18'}
+  dd-trace@6.27.0:
+    resolution: {integrity: sha512-HK7nVL+0QPQUWaeUzzCvYY3YgAP8kXKIpz44KN5KapzSlJzhhofE+7P5pd970y0rd2nEIJKdDPGIKDb3qJRiRg==}
+    engines: {node: '>=22'}
 
   debounce@1.2.1:
     resolution: {integrity: sha512-XRRe6Glud4rd/ZGQfiV1ruXSfbvfJedlV9Y6zOlP+2K04vBYiJEte6stfFkCP03aMnY5tsipamumUjL14fofug==}
@@ -10807,7 +10807,7 @@ snapshots:
 
   dc-polyfill@0.1.11: {}
 
-  dd-trace@5.137.0:
+  dd-trace@6.27.0:
     dependencies:
       dc-polyfill: 0.1.11
       import-in-the-middle: 3.5.3
