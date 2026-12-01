@@ -137,7 +137,8 @@
   "license": "MIT",
   "name": "world-developer-portal",
   "overrides": {
-    "cross-spawn": "^7.0.5",
+    "cross-spawn": "^7.1.0",
+    "ws@>=8 <8.23.0": "8.23.0",
     "form-data": "^4.0.4",
     "axios": "1.21.1",
     "@ardatan/relay-compiler": "^13.0.0",
@@ -145,7 +146,8 @@
   },
   "pnpm": {
     "overrides": {
-      "cross-spawn": "^7.0.5",
+      "cross-spawn": "^7.1.0",
+      "ws@>=8 <8.23.0": "8.23.0",
       "form-data": "^4.0.4",
       "axios": "1.21.1",
       "@ardatan/relay-compiler": "^13.0.0",
