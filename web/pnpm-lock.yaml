@@ -164,8 +164,8 @@ importers:
         specifier: ^6.1.0
         version: 6.1.0(graphql@16.8.1)
       graphql-tag:
-        specifier: ^2.12.6
-        version: 2.12.6(graphql@16.8.1)
+        specifier: ^2.12.7
+        version: 2.12.7(graphql@16.8.1)
       ioredis:
         specifier: ^5.4.1
         version: 5.4.1
@@ -295,7 +295,7 @@ importers:
         version: 4.1.6(graphql@16.8.1)
       '@graphql-codegen/typescript-graphql-request':
         specifier: ^6.2.0
-        version: 6.2.0(graphql-request@6.1.0(graphql@16.8.1))(graphql-tag@2.12.6(graphql@16.8.1))(graphql@16.8.1)
+        version: 6.2.0(graphql-request@6.1.0(graphql@16.8.1))(graphql-tag@2.12.7(graphql@16.8.1))(graphql@16.8.1)
       '@graphql-codegen/typescript-operations':
         specifier: ^4.2.3
         version: 4.6.1(graphql@16.8.1)
@@ -4476,11 +4476,11 @@ packages:
     peerDependencies:
       graphql: 14 - 16
 
-  graphql-tag@2.12.6:
-    resolution: {integrity: sha512-FdSNcu2QQcWnM2VNvSCCDCVS5PpPqpzgFT8+GXzqJuoDd0CBncxCY278u4mhRO7tMgo2JjgJA5aZ+nWSQ/Z+xg==}
+  graphql-tag@2.12.7:
+    resolution: {integrity: sha512-xnE/NFzy+0eIesvAsREJZ284zTl/wYuBAvpsFSDhRGRdRHdnE90M21Q3xAWyYInb0J756c6x0pIQ62+vtvOs1Q==}
     engines: {node: '>=10'}
     peerDependencies:
-      graphql: ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
+      graphql: ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
 
   graphql-ws@6.4.3:
     resolution: {integrity: sha512-wdnv6+iQF0U3rPeaoCALqyFHLE7zansTAqBnsrbwyzgj/Iu0kaglAsA8k3nGDHu9AmeGOQI3uH6C+ojz3DO9AA==}
@@ -7028,7 +7028,7 @@ snapshots:
       '@wry/equality': 0.5.7
       '@wry/trie': 0.5.0
       graphql: 16.8.1
-      graphql-tag: 2.12.6(graphql@16.8.1)
+      graphql-tag: 2.12.7(graphql@16.8.1)
       optimism: 0.18.1
       rxjs: 7.8.1
       tslib: 2.9.1
@@ -7937,14 +7937,14 @@ snapshots:
       graphql: 16.8.1
       tslib: 2.6.3
 
-  '@graphql-codegen/typescript-graphql-request@6.2.0(graphql-request@6.1.0(graphql@16.8.1))(graphql-tag@2.12.6(graphql@16.8.1))(graphql@16.8.1)':
+  '@graphql-codegen/typescript-graphql-request@6.2.0(graphql-request@6.1.0(graphql@16.8.1))(graphql-tag@2.12.7(graphql@16.8.1))(graphql@16.8.1)':
     dependencies:
       '@graphql-codegen/plugin-helpers': 3.1.2(graphql@16.8.1)
       '@graphql-codegen/visitor-plugin-common': 2.13.1(graphql@16.8.1)
       auto-bind: 4.0.0
       graphql: 16.8.1
       graphql-request: 6.1.0(graphql@16.8.1)
-      graphql-tag: 2.12.6(graphql@16.8.1)
+      graphql-tag: 2.12.7(graphql@16.8.1)
       tslib: 2.6.3
 
   '@graphql-codegen/typescript-operations@4.6.1(graphql@16.8.1)':
@@ -7975,7 +7975,7 @@ snapshots:
       change-case-all: 1.0.14
       dependency-graph: 0.11.0
       graphql: 16.8.1
-      graphql-tag: 2.12.6(graphql@16.8.1)
+      graphql-tag: 2.12.7(graphql@16.8.1)
       parse-filepath: 1.0.2
       tslib: 2.4.1
 
@@ -7989,7 +7989,7 @@ snapshots:
       change-case-all: 1.0.15
       dependency-graph: 0.11.0
       graphql: 16.8.1
-      graphql-tag: 2.12.6(graphql@16.8.1)
+      graphql-tag: 2.12.7(graphql@16.8.1)
       parse-filepath: 1.0.2
       tslib: 2.6.3
 
@@ -11612,7 +11612,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  graphql-tag@2.12.6(graphql@16.8.1):
+  graphql-tag@2.12.7(graphql@16.8.1):
     dependencies:
       graphql: 16.8.1
       tslib: 2.9.1
