@@ -1,6 +1,6 @@
-// Deleting an action cascades to its nullifiers. Bot Fence bills from those
-// nullifiers, so its `wid/waf/<window>/<index>[/<epoch>]` actions must not be
-// deletable.
+// Deleting an action cascades to its nullifiers. World ID Bot Prevention bills
+// from those nullifiers, so its `wid/waf/<window>/<index>[/<epoch>]` actions
+// must not be deletable.
 
 // #region Mocks
 jest.mock("@/api/helpers/graphql", () => ({
@@ -58,19 +58,19 @@ beforeEach(() => {
   });
 });
 
-// #region Bot Fence guard
-describe("deleteActionV4ServerSide [Bot Fence guard]", () => {
+// #region World ID Bot Prevention guard
+describe("deleteActionV4ServerSide [World ID Bot Prevention guard]", () => {
   it.each([
     ["window action", "wid/waf/600/2989728"],
     ["window action after an emergency key rotation", "wid/waf/600/2989728/1"],
-  ])("refuses to delete a Bot Fence %s", async (_, action) => {
+  ])("refuses to delete a World ID Bot Prevention %s", async (_, action) => {
     GetActionV4WithApp.mockResolvedValue(actionRecord(action));
 
     const result = await deleteActionV4ServerSide(ACTION_ID, APP_ID);
 
     expect(result).toEqual({
       success: false,
-      message: "Bot Fence actions can't be deleted",
+      message: "World ID Bot Prevention actions can't be deleted",
     });
     expect(DeleteActionV4).not.toHaveBeenCalled();
   });

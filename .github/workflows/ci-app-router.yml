@@ -203,6 +203,10 @@ jobs:
           pnpm test:integration
 
   e2e-tests:
+    # Auth0 login and Hasura setup require Actions secrets, unavailable to Dependabot and forks.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
     name: End-to-end Tests

@@ -1,4 +1,5 @@
-import { POST } from "@/api/_bot-fence/rp-usage";
+import { POST } from "@/api/_bot-prevention/rp-usage";
+import { POST as routePOST } from "@/app/api/%5Fbot-prevention/rp-usage/route";
 import { NextRequest } from "next/server";
 
 // #region Mocks
@@ -7,9 +8,12 @@ jest.mock("@/api/helpers/graphql", () => ({
 }));
 
 const GetRpUsage = jest.fn();
-jest.mock("@/api/_bot-fence/rp-usage/graphql/get-rp-usage.generated", () => ({
-  getSdk: () => ({ GetRpUsage }),
-}));
+jest.mock(
+  "@/api/_bot-prevention/rp-usage/graphql/get-rp-usage.generated",
+  () => ({
+    getSdk: () => ({ GetRpUsage }),
+  }),
+);
 
 jest.mock("@/lib/logger", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -28,8 +32,9 @@ const DAY = 24 * 60 * 60;
 const createRequest = (
   body: unknown,
   authorization: string | null = `Bearer ${TOKEN}`,
+  path = "/api/_bot-prevention/rp-usage",
 ) =>
-  new NextRequest("http://localhost:3000/api/_bot-fence/rp-usage", {
+  new NextRequest(`http://localhost:3000${path}`, {
     method: "POST",
     headers: authorization ? { Authorization: authorization } : {},
     body: JSON.stringify(body),
@@ -50,25 +55,7 @@ beforeEach(() => {
 });
 
 // #region Auth
-describe("/api/_bot-fence/rp-usage [auth]", () => {
-  it("rejects requests without a token", async () => {
-    const res = (await POST(
-      createRequest({ rp_id: RP_ID, from: FROM, to: TO }, null),
-    ))!;
-
-    expect(res.status).toBe(403);
-    expect(GetRpUsage).not.toHaveBeenCalled();
-  });
-
-  it("rejects requests with the wrong token", async () => {
-    const res = (await POST(
-      createRequest({ rp_id: RP_ID, from: FROM, to: TO }, "Bearer nope"),
-    ))!;
-
-    expect(res.status).toBe(403);
-    expect(GetRpUsage).not.toHaveBeenCalled();
-  });
-
+describe("/api/_bot-prevention/rp-usage [auth]", () => {
   it.each([
     ["configured", TOKEN],
     ["not configured", undefined],
@@ -91,8 +78,54 @@ describe("/api/_bot-fence/rp-usage [auth]", () => {
 });
 // #endregion
 
+// #region Routes
+describe.each([["/api/_bot-prevention/rp-usage", routePOST]])(
+  "%s [route]",
+  (path, routeHandler) => {
+    it("is served by the usage handler", () => {
+      expect(routeHandler).toBe(POST);
+    });
+
+    it("returns usage for a valid token", async () => {
+      GetRpUsage.mockResolvedValue(usage(3, null));
+
+      const res = (await routeHandler(
+        createRequest({ rp_id: RP_ID, from: FROM, to: TO }, undefined, path),
+      ))!;
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ rp_id: RP_ID, count: 3 });
+    });
+
+    it.each([
+      ["a missing", null],
+      ["a wrong", "Bearer nope"],
+    ])(
+      "returns 403 permission_denied for %s token",
+      async (_, authorization) => {
+        const res = (await routeHandler(
+          createRequest(
+            { rp_id: RP_ID, from: FROM, to: TO },
+            authorization,
+            path,
+          ),
+        ))!;
+
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({
+          code: "permission_denied",
+          detail: "You do not have permission to perform this action.",
+          attribute: null,
+        });
+        expect(GetRpUsage).not.toHaveBeenCalled();
+      },
+    );
+  },
+);
+// #endregion
+
 // #region Validation
-describe("/api/_bot-fence/rp-usage [validation]", () => {
+describe("/api/_bot-prevention/rp-usage [validation]", () => {
   it.each([
     ["an invalid rp_id", { rp_id: "app_0123456789abcdef", from: FROM, to: TO }],
     ["string timestamps", { rp_id: RP_ID, from: String(FROM), to: TO }],
@@ -128,7 +161,7 @@ describe("/api/_bot-fence/rp-usage [validation]", () => {
 // #endregion
 
 // #region Counting
-describe("/api/_bot-fence/rp-usage [counting]", () => {
+describe("/api/_bot-prevention/rp-usage [counting]", () => {
   it("counts production usage in [from, to) and floors first_created_at", async () => {
     GetRpUsage.mockResolvedValue(usage(42, "2026-11-09T10:15:30.987654+00:00"));
 

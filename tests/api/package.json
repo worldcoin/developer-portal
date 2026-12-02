@@ -37,6 +37,7 @@
   },
   "pnpm": {
     "overrides": {
+      "cross-spawn@7": "^7.1.0",
       "axios": "1.21.1",
       "fast-xml-parser@5": "5.12.1",
       "minimatch@3": "3.1.4",
