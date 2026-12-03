@@ -64,8 +64,12 @@ export async function deleteActionV4ServerSide(
   }
 
   // Deleting an action cascades to its nullifiers, which World ID Bot Prevention
-  // bills from.
-  if (BOT_PREVENTION_ACTION_PATTERN.test(action_v4_by_pk.action)) {
+  // bills from. Only 4.0 nullifiers are billed, so an action without them, such
+  // as one created only by 3.0 proofs, can still be deleted.
+  if (
+    BOT_PREVENTION_ACTION_PATTERN.test(action_v4_by_pk.action) &&
+    action_v4_by_pk.billed_nullifiers.length > 0
+  ) {
     logger.warn("Attempted to delete World ID Bot Prevention action", {
       action_id: actionId,
       app_id: appId,

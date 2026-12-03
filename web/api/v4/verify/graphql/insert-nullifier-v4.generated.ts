@@ -7,6 +7,7 @@ type GraphQLClientRequestHeaders = RequestOptions["requestHeaders"];
 export type InsertNullifierV4MutationVariables = Types.Exact<{
   action_v4_id: Types.Scalars["String"]["input"];
   nullifier: Types.Scalars["numeric"]["input"];
+  protocol_version: Types.Scalars["String"]["input"];
 }>;
 
 export type InsertNullifierV4Mutation = {
@@ -21,9 +22,17 @@ export type InsertNullifierV4Mutation = {
 };
 
 export const InsertNullifierV4Document = gql`
-  mutation InsertNullifierV4($action_v4_id: String!, $nullifier: numeric!) {
+  mutation InsertNullifierV4(
+    $action_v4_id: String!
+    $nullifier: numeric!
+    $protocol_version: String!
+  ) {
     insert_nullifier_v4_one(
-      object: { action_v4_id: $action_v4_id, nullifier: $nullifier }
+      object: {
+        action_v4_id: $action_v4_id
+        nullifier: $nullifier
+        protocol_version: $protocol_version
+      }
     ) {
       id
       nullifier

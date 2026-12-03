@@ -15,6 +15,7 @@ export type GetActionV4WithAppQuery = {
     id: string;
     action: string;
     environment: unknown;
+    billed_nullifiers: Array<{ __typename?: "nullifier_v4"; id: string }>;
     rp_registration: { __typename?: "rp_registration"; app_id: string };
   } | null;
 };
@@ -25,6 +26,12 @@ export const GetActionV4WithAppDocument = gql`
       id
       action
       environment
+      billed_nullifiers: nullifiers(
+        where: { protocol_version: { _eq: "4.0" } }
+        limit: 1
+      ) {
+        id
+      }
       rp_registration {
         app_id
       }

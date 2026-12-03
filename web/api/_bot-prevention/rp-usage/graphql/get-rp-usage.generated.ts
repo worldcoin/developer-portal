@@ -36,6 +36,7 @@ export const GetRpUsageDocument = gql`
     nullifier_v4_aggregate(
       where: {
         created_at: { _gte: $from, _lt: $to }
+        protocol_version: { _eq: "4.0" }
         action_v4: {
           rp_id: { _eq: $rp_id }
           environment: { _eq: $environment }

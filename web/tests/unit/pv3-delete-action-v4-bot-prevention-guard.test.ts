@@ -1,6 +1,6 @@
 // Deleting an action cascades to its nullifiers. World ID Bot Prevention bills
-// from those nullifiers, so its `wid/waf/<window>/<index>[/<epoch>]` actions
-// must not be deletable.
+// from the 4.0 nullifiers of its `wid/waf/<window>/<index>[/<epoch>]` actions,
+// so those actions must not be deletable once they have any.
 
 // #region Mocks
 jest.mock("@/api/helpers/graphql", () => ({
@@ -41,11 +41,12 @@ import { deleteActionV4ServerSide } from "@/scenes/PortalV3/Teams/TeamId/Apps/Ap
 const APP_ID = "app_0123456789abcdef0123456789abcdef";
 const ACTION_ID = "action_v4_1";
 
-const actionRecord = (action: string) => ({
+const actionRecord = (action: string, billed = true) => ({
   action_v4_by_pk: {
     id: ACTION_ID,
     action,
     environment: "production",
+    billed_nullifiers: billed ? [{ id: "nullifier_v4_1" }] : [],
     rp_registration: { app_id: APP_ID },
   },
 });
@@ -81,6 +82,21 @@ describe("deleteActionV4ServerSide [World ID Bot Prevention guard]", () => {
     "wid/waf/600/2989728/1/2",
   ])("still deletes the customer action %s", async (action) => {
     GetActionV4WithApp.mockResolvedValue(actionRecord(action));
+
+    const result = await deleteActionV4ServerSide(ACTION_ID, APP_ID);
+
+    expect(result).toEqual({
+      success: true,
+      message: "Action deleted successfully",
+    });
+    expect(DeleteActionV4).toHaveBeenCalledWith({ id: ACTION_ID });
+  });
+
+  // Anyone can create such an action with 3.0 proofs, which are never billed.
+  it("deletes a World ID Bot Prevention action without billed nullifiers", async () => {
+    GetActionV4WithApp.mockResolvedValue(
+      actionRecord("wid/waf/600/2989728", false),
+    );
 
     const result = await deleteActionV4ServerSide(ACTION_ID, APP_ID);
 

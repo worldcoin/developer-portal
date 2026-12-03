@@ -44,6 +44,9 @@ const schema = yup
  * [from, to), as unix seconds.
  * The action is `wid/waf/<window>/<index>`, with `/<epoch>` appended after an emergency
  * key rotation. Returns a count only, never nullifier values.
+ * Only nullifiers verified with protocol 4.0 count: a 4.0 nullifier exists only
+ * for an action the RP signed, while anyone can create a 3.0 proof for any
+ * action name. World ID Bot Prevention only requests 4.0 proofs.
  * Authenticated with BOT_FENCE_USAGE_TOKEN, not INTERNAL_ENDPOINTS_SECRET.
  */
 export async function POST(req: NextRequest) {
