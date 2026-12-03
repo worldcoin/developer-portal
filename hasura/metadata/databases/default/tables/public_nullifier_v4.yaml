@@ -12,6 +12,7 @@ insert_permissions:
       columns:
         - action_v4_id
         - nullifier
+        - protocol_version
 select_permissions:
   - role: internal_dashboard_readonly
     permission:
@@ -26,6 +27,7 @@ select_permissions:
         - created_at
         - action_v4_id
         - nullifier
+        - protocol_version
       filter: {}
       allow_aggregations: true
   - role: user
