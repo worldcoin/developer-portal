@@ -288,6 +288,8 @@ export async function handleUniquenessProofVerification(
     ).InsertNullifierV4({
       action_v4_id: actionV4.id,
       nullifier: nullifierForStorage,
+      // The version this proof was verified with, not a caller claim.
+      protocol_version: protocolVersion,
     });
 
     if (!insertResult.insert_nullifier_v4_one) {

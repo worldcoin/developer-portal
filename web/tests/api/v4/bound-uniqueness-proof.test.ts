@@ -158,6 +158,7 @@ it("verifies action + session_id with the session commitment and stores the uniq
   expect(InsertNullifierV4).toHaveBeenCalledWith({
     action_v4_id: "action_signup",
     nullifier: "2",
+    protocol_version: "4.0",
   });
 });
 
