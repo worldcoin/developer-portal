@@ -560,6 +560,16 @@ describe("/api/v4/verify [selfie_integrity=optional]", () => {
     expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
   });
 
+  it("ignores selfie_integrity in the forwarded body", async () => {
+    const res = await POST(
+      createRequest(selfieRequest({ selfie_integrity: "optional" })),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(403);
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
   it("keeps the requirement for selfie_integrity=required", async () => {
     const res = await POST(
       createRequest(selfieRequest(), "?selfie_integrity=required"),
