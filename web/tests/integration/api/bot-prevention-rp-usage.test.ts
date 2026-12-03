@@ -92,7 +92,7 @@ describe("/api/_bot-prevention/rp-usage [integration]", () => {
     });
   });
 
-  it("stores the protocol version the verify handler writes", async () => {
+  it("lets the service role store protocol_version and rejects other values", async () => {
     const client = await getAPIServiceGraphqlClient();
     await getInsertNullifierV4Sdk(client).InsertNullifierV4({
       action_v4_id: "action_v4_window",
