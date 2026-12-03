@@ -6,6 +6,7 @@ import {
   RpRegistrationStatus,
 } from "@/api/helpers/rp-utils";
 import { validateRequestSchema } from "@/api/helpers/validate-request-schema";
+import { BOT_PREVENTION_ACTION_PATTERN } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -88,24 +89,36 @@ async function verify(
   // mint. `min_protocol_version` is the RP's own floor. It is enforced before
   // any verification work so a rejected downgrade costs no sequencer or RPC
   // call.
+  // World ID Bot Prevention bills the RP for each nullifier of its actions, so
+  // those actions always require 4.0: only a 4.0 nullifier proves that the RP
+  // signed the action. A 3.0 proof binds only app_id and action, so any World
+  // ID holder could add billed rows with action names of their own choosing.
+  const minProtocolVersion =
+    BOT_PREVENTION_ACTION_PATTERN.test(parsedParams.action ?? "") &&
+    isProtocolVersionBelowMinimum(
+      parsedParams.min_protocol_version ?? "3.0",
+      "4.0",
+    )
+      ? "4.0"
+      : parsedParams.min_protocol_version;
   if (
-    parsedParams.min_protocol_version &&
+    minProtocolVersion &&
     isProtocolVersionBelowMinimum(
       parsedParams.protocol_version,
-      parsedParams.min_protocol_version,
+      minProtocolVersion,
     )
   ) {
     diagnostics.failGuard("protocol_version_guard");
     logger.warn("Rejected proof below the relying party's minimum protocol", {
       app_id: routeId,
       protocol_version: parsedParams.protocol_version,
-      min_protocol_version: parsedParams.min_protocol_version,
+      min_protocol_version: minProtocolVersion,
     });
 
     return errorResponse({
       statusCode: 400,
       code: "protocol_version_not_allowed",
-      detail: `This proof uses protocol version ${parsedParams.protocol_version}, but this request requires at least ${parsedParams.min_protocol_version}.`,
+      detail: `This proof uses protocol version ${parsedParams.protocol_version}, but this request requires at least ${minProtocolVersion}.`,
       attribute: "protocol_version",
       req,
       app_id: routeId,

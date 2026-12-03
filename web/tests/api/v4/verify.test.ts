@@ -663,5 +663,40 @@ describe("/api/v4/verify [min_protocol_version]", () => {
       req,
     );
   });
+
+  // Bot Prevention bills each nullifier of its actions. A 3.0 proof is not
+  // signed by the RP, so it must never add one, whatever floor the caller sets.
+  it("rejects a 3.0 proof for a Bot Prevention action even when the caller allows 3.0", async () => {
+    const req = createRequest({
+      protocol_version: "3.0",
+      min_protocol_version: "3.0",
+      nonce: "1",
+      action: "wid/waf/600/2993950",
+      responses: [v3Response],
+    });
+
+    const res = await POST(req, { params: Promise.resolve({ app_id: appId }) });
+
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      code: "protocol_version_not_allowed",
+      attribute: "protocol_version",
+    });
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
+  it("accepts a 4.0 proof for a Bot Prevention action", async () => {
+    const req = createRequest({
+      protocol_version: "4.0",
+      nonce: "1",
+      action: "wid/waf/600/2993950/1",
+      responses: [v4Response],
+    });
+
+    const res = await POST(req, { params: Promise.resolve({ app_id: appId }) });
+
+    expect(res.status).toBe(200);
+    expect(mockHandleUniquenessProofVerification).toHaveBeenCalled();
+  });
 });
 // #endregion
