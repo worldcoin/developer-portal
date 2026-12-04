@@ -3,6 +3,13 @@ query GetActionV4WithApp($action_id: String!) {
     id
     action
     environment
+    # Whether any nullifier counts toward World ID Bot Prevention usage.
+    billed_nullifiers: nullifiers(
+      where: { protocol_version: { _eq: "4.0" } }
+      limit: 1
+    ) {
+      id
+    }
     rp_registration {
       app_id
     }

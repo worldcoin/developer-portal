@@ -1,6 +1,14 @@
-mutation InsertNullifierV4($action_v4_id: String!, $nullifier: numeric!) {
+mutation InsertNullifierV4(
+  $action_v4_id: String!
+  $nullifier: numeric!
+  $protocol_version: String!
+) {
   insert_nullifier_v4_one(
-    object: { action_v4_id: $action_v4_id, nullifier: $nullifier }
+    object: {
+      action_v4_id: $action_v4_id
+      nullifier: $nullifier
+      protocol_version: $protocol_version
+    }
   ) {
     id
     nullifier

@@ -210,6 +210,7 @@ describe("handleUniquenessProofVerification [protocol_version disclosure]", () =
     expect(InsertNullifierV4).toHaveBeenCalledWith({
       action_v4_id: "action_v4_test",
       nullifier: "10",
+      protocol_version: "3.0",
     });
     for (const [, request] of (global.fetch as jest.Mock).mock.calls) {
       expect(BigInt(JSON.parse(request.body).nullifierHash)).toBe(10n);
@@ -287,6 +288,7 @@ describe("handleUniquenessProofVerification [protocol_version disclosure]", () =
     expect(InsertNullifierV4).toHaveBeenCalledWith({
       action_v4_id: "action_v4_test",
       nullifier: "2",
+      protocol_version: "4.0",
     });
     // 4.0 binds the nonce as a circuit public input.
     expect(verifyProofOnChain).toHaveBeenCalledWith(
@@ -363,6 +365,7 @@ describe("handleUniquenessProofVerification [protocol_version disclosure]", () =
     expect(InsertNullifierV4).toHaveBeenCalledWith({
       action_v4_id: "action_v4_test",
       nullifier: "16",
+      protocol_version: "4.0",
     });
   });
 
@@ -480,6 +483,7 @@ describe("handleUniquenessProofVerification [automatic action metadata]", () => 
     expect(InsertNullifierV4).toHaveBeenCalledWith({
       action_v4_id: "action_v4_test",
       nullifier: "2",
+      protocol_version: "4.0",
     });
   });
 
@@ -512,6 +516,7 @@ describe("handleUniquenessProofVerification [automatic action metadata]", () => 
     expect(InsertNullifierV4).toHaveBeenCalledWith({
       action_v4_id: existingAction.id,
       nullifier: legacyResponse.nullifier.toBigInt().toString(),
+      protocol_version: "3.0",
     });
   });
 

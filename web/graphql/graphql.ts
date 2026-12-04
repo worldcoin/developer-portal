@@ -9514,6 +9514,7 @@ export type Nullifier_V4 = {
   id: Scalars["String"]["output"];
   /** The nullifier hash from the proof, unique globally */
   nullifier: Scalars["numeric"]["output"];
+  protocol_version?: Maybe<Scalars["String"]["output"]>;
 };
 
 /** aggregated selection of "nullifier_v4" */
@@ -9601,6 +9602,7 @@ export type Nullifier_V4_Bool_Exp = {
   created_at?: InputMaybe<Timestamptz_Comparison_Exp>;
   id?: InputMaybe<String_Comparison_Exp>;
   nullifier?: InputMaybe<Numeric_Comparison_Exp>;
+  protocol_version?: InputMaybe<String_Comparison_Exp>;
 };
 
 /** unique or primary key constraints on table "nullifier_v4" */
@@ -9625,6 +9627,7 @@ export type Nullifier_V4_Insert_Input = {
   id?: InputMaybe<Scalars["String"]["input"]>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: InputMaybe<Scalars["numeric"]["input"]>;
+  protocol_version?: InputMaybe<Scalars["String"]["input"]>;
 };
 
 /** aggregate max on columns */
@@ -9635,6 +9638,7 @@ export type Nullifier_V4_Max_Fields = {
   id?: Maybe<Scalars["String"]["output"]>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: Maybe<Scalars["numeric"]["output"]>;
+  protocol_version?: Maybe<Scalars["String"]["output"]>;
 };
 
 /** order by max() on columns of table "nullifier_v4" */
@@ -9644,6 +9648,7 @@ export type Nullifier_V4_Max_Order_By = {
   id?: InputMaybe<Order_By>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: InputMaybe<Order_By>;
+  protocol_version?: InputMaybe<Order_By>;
 };
 
 /** aggregate min on columns */
@@ -9654,6 +9659,7 @@ export type Nullifier_V4_Min_Fields = {
   id?: Maybe<Scalars["String"]["output"]>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: Maybe<Scalars["numeric"]["output"]>;
+  protocol_version?: Maybe<Scalars["String"]["output"]>;
 };
 
 /** order by min() on columns of table "nullifier_v4" */
@@ -9663,6 +9669,7 @@ export type Nullifier_V4_Min_Order_By = {
   id?: InputMaybe<Order_By>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: InputMaybe<Order_By>;
+  protocol_version?: InputMaybe<Order_By>;
 };
 
 /** response of any mutation on the table "nullifier_v4" */
@@ -9688,6 +9695,7 @@ export type Nullifier_V4_Order_By = {
   created_at?: InputMaybe<Order_By>;
   id?: InputMaybe<Order_By>;
   nullifier?: InputMaybe<Order_By>;
+  protocol_version?: InputMaybe<Order_By>;
 };
 
 /** primary key columns input for table: nullifier_v4 */
@@ -9705,6 +9713,8 @@ export enum Nullifier_V4_Select_Column {
   Id = "id",
   /** column name */
   Nullifier = "nullifier",
+  /** column name */
+  ProtocolVersion = "protocol_version",
 }
 
 /** input type for updating data in table "nullifier_v4" */
@@ -9714,6 +9724,7 @@ export type Nullifier_V4_Set_Input = {
   id?: InputMaybe<Scalars["String"]["input"]>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: InputMaybe<Scalars["numeric"]["input"]>;
+  protocol_version?: InputMaybe<Scalars["String"]["input"]>;
 };
 
 /** aggregate stddev on columns */
@@ -9770,6 +9781,7 @@ export type Nullifier_V4_Stream_Cursor_Value_Input = {
   id?: InputMaybe<Scalars["String"]["input"]>;
   /** The nullifier hash from the proof, unique globally */
   nullifier?: InputMaybe<Scalars["numeric"]["input"]>;
+  protocol_version?: InputMaybe<Scalars["String"]["input"]>;
 };
 
 /** aggregate sum on columns */
@@ -9795,6 +9807,8 @@ export enum Nullifier_V4_Update_Column {
   Id = "id",
   /** column name */
   Nullifier = "nullifier",
+  /** column name */
+  ProtocolVersion = "protocol_version",
 }
 
 export type Nullifier_V4_Updates = {
