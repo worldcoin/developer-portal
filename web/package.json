@@ -58,7 +58,7 @@
     "next-useragent": "^2.8.0",
     "node-cache": "^5.1.2",
     "ox": "^0.14.0",
-    "posthog-js": "^1.166.1",
+    "posthog-js": "^1.455.4",
     "posthog-node": "^4.2.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
