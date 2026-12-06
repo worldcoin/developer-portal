@@ -5,6 +5,9 @@ import { NextRequest } from "next/server";
 import { semaphoreProofParamsMock } from "../__mocks__/proof.mock";
 
 // #region Mocks
+jest.mock("../../../api/helpers/graphql", () => ({
+  getAPIServiceGraphqlClient: jest.fn().mockResolvedValue({}),
+}));
 const FetchAppAction = jest.fn();
 const AtomicUpsertNullifier = jest.fn();
 
@@ -106,6 +109,7 @@ const validAction = {
 };
 
 const validApp = {
+  is_banned: false,
   id: stagingAppId,
   is_staging: true,
   engine: "cloud",
@@ -901,6 +905,28 @@ describe("/api/v2/verify [error cases]", () => {
         body: expect.stringContaining(`"maxRootAgeSeconds":${customMaxAge}`),
       }),
     );
+  });
+});
+// #endregion
+
+// #region Banned apps
+describe("/api/v2/verify [banned apps]", () => {
+  it("rejects a banned app before verification or nullifier writes", async () => {
+    const appId = "app_0123456789abcdef0123456789abcdef";
+    FetchAppAction.mockResolvedValue({
+      app: [{ ...validApp, id: appId, is_banned: true }],
+    });
+    const response = await POST(
+      createMockRequest(getUrl(appId), {
+        ...validBody,
+        verification_level: LegacyVerificationLevel.Orb,
+      }),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ code: "not_found" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(AtomicUpsertNullifier).not.toHaveBeenCalled();
   });
 });
 // #endregion

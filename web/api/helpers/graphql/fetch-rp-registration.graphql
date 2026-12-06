@@ -9,6 +9,7 @@ query FetchRpRegistration($app_id: String!) {
       id
       status
       is_archived
+      is_banned
       deleted_at
       app_metadata {
         app_mode
@@ -28,6 +29,7 @@ query FetchRpRegistrationByRpId($rp_id: String!) {
       id
       status
       is_archived
+      is_banned
       deleted_at
       app_metadata {
         app_mode

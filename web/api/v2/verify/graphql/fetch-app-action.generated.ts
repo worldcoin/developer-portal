@@ -16,6 +16,7 @@ export type FetchAppActionQuery = {
     __typename?: "app";
     id: string;
     is_staging: boolean;
+    is_banned: boolean;
     engine: string;
     actions: Array<{
       __typename?: "action";
@@ -51,6 +52,7 @@ export const FetchAppActionDocument = gql`
     ) {
       id
       is_staging
+      is_banned
       engine
       actions(where: { action: { _eq: $action } }) {
         id

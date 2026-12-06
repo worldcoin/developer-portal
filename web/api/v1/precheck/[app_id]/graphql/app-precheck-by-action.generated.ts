@@ -16,11 +16,12 @@ export type AppPrecheckByActionQueryQuery = {
     __typename?: "app";
     id: string;
     is_staging: boolean;
+    is_banned: boolean;
     engine: string;
     rp_registration: Array<{
       __typename?: "rp_registration";
       rp_id: string;
-      status: string;
+      status: unknown;
     }>;
     app_metadata: Array<{
       __typename?: "app_metadata";
@@ -76,6 +77,7 @@ export const AppPrecheckByActionQueryDocument = gql`
     ) {
       id
       is_staging
+      is_banned
       engine
       rp_registration(where: { status: { _eq: "registered" } }) {
         rp_id

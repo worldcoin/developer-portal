@@ -7,6 +7,7 @@ type _Nullifier = Pick<Nullifier, "nullifier_hash" | "uses" | "__typename">;
 const appPayload = {
   id: "app_staging_6d1c9fb86751a40d952749022db1c1",
   is_staging: true,
+  is_banned: false,
   engine: "cloud",
   app_metadata: [
     {
@@ -837,3 +838,41 @@ describe("/api/v1/precheck/[action_id] [error cases]", () => {
     );
   });
 });
+
+// #region Banned apps
+describe("/api/v1/precheck [banned apps]", () => {
+  it.each(["ordinary", "custom"])(
+    "rejects banned apps for %s actions",
+    async (kind) => {
+      const appId =
+        kind === "custom"
+          ? APPS_WITH_CUSTOM_EXTERNAL_NULLIFIER[0]
+          : "app_0123456789abcdef0123456789abcdef";
+      AppPrecheckQuery.mockResolvedValue({
+        app: [{ ...appPayload, is_banned: true }],
+      });
+      AppPrecheckByActionQuery.mockResolvedValue({
+        app: [{ ...appPayload, is_banned: true }],
+      });
+      const response = await POST(
+        new NextRequest("http://localhost/api/v1/precheck", {
+          method: "POST",
+          body: JSON.stringify(exampleValidRequestPayload),
+        }),
+        { params: Promise.resolve({ app_id: appId }) },
+      );
+      expect(response.status).toBe(404);
+      const body = await response.json();
+      expect(body).toMatchObject({ code: "not_found" });
+      expect(body).not.toHaveProperty("name");
+      expect(body).not.toHaveProperty("is_verified");
+      expect(
+        kind === "custom" ? AppPrecheckByActionQuery : AppPrecheckQuery,
+      ).toHaveBeenCalled();
+      expect(
+        kind === "custom" ? AppPrecheckQuery : AppPrecheckByActionQuery,
+      ).not.toHaveBeenCalled();
+    },
+  );
+});
+// #endregion
