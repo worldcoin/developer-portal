@@ -159,7 +159,12 @@ export async function POST(
 
   // Validate app status
   const app = rpRegistration.app;
-  if (app.status !== "active" || app.is_archived || app.deleted_at) {
+  if (
+    app.status !== "active" ||
+    app.is_archived ||
+    app.deleted_at ||
+    app.is_banned
+  ) {
     return corsHandler(
       errorResponse({
         statusCode: 404,

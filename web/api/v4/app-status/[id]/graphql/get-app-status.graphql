@@ -2,6 +2,7 @@ query GetAppStatusByAppId($app_id: String!) {
   app_by_pk(id: $app_id) {
     status
     is_archived
+    is_banned
     deleted_at
     verified_app_metadata: app_metadata(
       where: { verification_status: { _eq: "verified" } }
@@ -17,6 +18,7 @@ query GetAppStatusByRpId($rp_id: String!) {
     app {
       status
       is_archived
+      is_banned
       deleted_at
       verified_app_metadata: app_metadata(
         where: { verification_status: { _eq: "verified" } }

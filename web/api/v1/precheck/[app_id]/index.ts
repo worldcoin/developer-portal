@@ -123,7 +123,7 @@ export async function POST(
 
   const rawAppValues = appQueryResult.app?.[0];
 
-  if (!rawAppValues) {
+  if (!rawAppValues || rawAppValues.is_banned) {
     return corsHandler(
       errorResponse({
         statusCode: 404,

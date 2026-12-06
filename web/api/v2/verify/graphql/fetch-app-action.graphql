@@ -13,6 +13,7 @@ query FetchAppAction(
   ) {
     id
     is_staging
+    is_banned
     engine
     actions(where: { action: { _eq: $action } }) {
       id

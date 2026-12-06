@@ -13,6 +13,7 @@ query AppPrecheckByActionQuery(
   ) {
     id
     is_staging
+    is_banned
     engine
     rp_registration(where: { status: { _eq: "registered" } }) {
       rp_id

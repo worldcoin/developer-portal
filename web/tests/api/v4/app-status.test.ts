@@ -42,6 +42,7 @@ const makeRegistration = (
   overrides: Partial<{
     status: string;
     is_archived: boolean;
+    is_banned: boolean;
     deleted_at: string | null;
     verifiedMetadata: Array<{ id: string }>;
   }> = {},
@@ -52,6 +53,7 @@ const makeRegistration = (
     app: {
       status: "active",
       is_archived: false,
+      is_banned: false,
       deleted_at: null,
       verified_app_metadata: verifiedMetadata ?? [{ id: "meta_1" }],
       ...appOverrides,
@@ -63,6 +65,7 @@ const makeApp = (
   overrides: Partial<{
     status: string;
     is_archived: boolean;
+    is_banned: boolean;
     deleted_at: string | null;
     verifiedMetadata: Array<{ id: string }>;
   }> = {},
@@ -72,6 +75,7 @@ const makeApp = (
   return {
     status: "active",
     is_archived: false,
+    is_banned: false,
     deleted_at: null,
     verified_app_metadata: verifiedMetadata ?? [{ id: "meta_1" }],
     ...appOverrides,
@@ -243,5 +247,27 @@ describe("/api/v4/app-status/[id] [error cases]", () => {
       attribute: "id",
     });
   });
+});
+// #endregion
+
+// #region Banned apps
+describe("/api/v4/app-status [banned apps]", () => {
+  it.each([appId, rpId])(
+    "reports banned app as unverified via %s",
+    async (id) => {
+      GetAppStatusByAppId.mockResolvedValue({
+        app_by_pk: makeApp({ is_banned: true }),
+      });
+      GetAppStatusByRpId.mockResolvedValue({
+        rp_registration: [makeRegistration({ is_banned: true })],
+      });
+      const response = await GET(createRequest(id), createContext(id));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ verified: false });
+      expect(response.headers.get("Cache-Control")).toBe(
+        "public, max-age=5, stale-if-error=300",
+      );
+    },
+  );
 });
 // #endregion

@@ -22,6 +22,7 @@ export type FetchRpRegistrationQuery = {
       id: string;
       status: string;
       is_archived: boolean;
+      is_banned: boolean;
       deleted_at?: string | null;
       app_metadata: Array<{ __typename?: "app_metadata"; app_mode: string }>;
     };
@@ -46,6 +47,7 @@ export type FetchRpRegistrationByRpIdQuery = {
       id: string;
       status: string;
       is_archived: boolean;
+      is_banned: boolean;
       deleted_at?: string | null;
       app_metadata: Array<{ __typename?: "app_metadata"; app_mode: string }>;
     };
@@ -64,6 +66,7 @@ export const FetchRpRegistrationDocument = gql`
         id
         status
         is_archived
+        is_banned
         deleted_at
         app_metadata {
           app_mode
@@ -84,6 +87,7 @@ export const FetchRpRegistrationByRpIdDocument = gql`
         id
         status
         is_archived
+        is_banned
         deleted_at
         app_metadata {
           app_mode

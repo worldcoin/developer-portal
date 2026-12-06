@@ -14,6 +14,7 @@ export type GetAppStatusByAppIdQuery = {
     __typename?: "app";
     status: string;
     is_archived: boolean;
+    is_banned: boolean;
     deleted_at?: string | null;
     verified_app_metadata: Array<{ __typename?: "app_metadata"; id: string }>;
   } | null;
@@ -31,6 +32,7 @@ export type GetAppStatusByRpIdQuery = {
       __typename?: "app";
       status: string;
       is_archived: boolean;
+      is_banned: boolean;
       deleted_at?: string | null;
       verified_app_metadata: Array<{ __typename?: "app_metadata"; id: string }>;
     };
@@ -42,6 +44,7 @@ export const GetAppStatusByAppIdDocument = gql`
     app_by_pk(id: $app_id) {
       status
       is_archived
+      is_banned
       deleted_at
       verified_app_metadata: app_metadata(
         where: { verification_status: { _eq: "verified" } }
@@ -58,6 +61,7 @@ export const GetAppStatusByRpIdDocument = gql`
       app {
         status
         is_archived
+        is_banned
         deleted_at
         verified_app_metadata: app_metadata(
           where: { verification_status: { _eq: "verified" } }

@@ -16,6 +16,7 @@ type AppStatusResponse = {
 type AppStatusData = {
   status: string;
   is_archived: boolean;
+  is_banned: boolean;
   deleted_at?: string | null;
   verified_app_metadata: Array<unknown>;
 };
@@ -28,6 +29,7 @@ function isAppVerified(app: AppStatusData) {
   return (
     app.status === "active" &&
     !app.is_archived &&
+    !app.is_banned &&
     !app.deleted_at &&
     app.verified_app_metadata.length > 0
   );

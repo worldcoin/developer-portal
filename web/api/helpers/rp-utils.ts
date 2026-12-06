@@ -361,6 +361,7 @@ export interface ResolvedRpRegistration {
     id: string;
     status: string;
     is_archived: boolean;
+    is_banned: boolean;
     deleted_at?: string | null;
     app_mode: string | null;
   };

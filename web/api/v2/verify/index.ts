@@ -109,7 +109,7 @@ export async function POST(
     nullifier_hash_int,
   });
 
-  if (!appActionResponse.app.length) {
+  if (!appActionResponse.app.length || appActionResponse.app[0].is_banned) {
     return errorResponse({
       statusCode: 404,
       code: "not_found",
