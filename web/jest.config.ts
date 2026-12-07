@@ -1,12 +1,12 @@
 import type { Config } from "jest";
-import nextJest from "next/jest";
+import nextJest from "next/jest.js";
 
 const createJestConfig = nextJest({
   // Provide the path to your Next.js app to load next.config.js and .env files in your test environment
   dir: "./",
 });
 
-const customJestConfig: Config = {
+const customJestConfig = {
   moduleDirectories: ["node_modules", "<rootDir>"],
   testEnvironment: "node",
   setupFiles: ["./jest.setup.ts"],
@@ -31,10 +31,6 @@ const customJestConfig: Config = {
     // shadcn components use shared hooks through the same app alias.
     "^@/hooks/(.*)$": "<rootDir>/hooks/$1",
   },
-};
+} satisfies Config;
 
-const config = createJestConfig(customJestConfig);
-
-// createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = config;
-export default config;
+export default createJestConfig(customJestConfig);

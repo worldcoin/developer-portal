@@ -27,7 +27,7 @@ describe("jwks management", () => {
   });
 
   it("throws error if the jwk is not found", async () => {
-    await expect(retrieveJWK("non-existing-jwk")).rejects.toThrowError(
+    await expect(retrieveJWK("non-existing-jwk")).rejects.toThrow(
       "JWK not found.",
     );
   });
@@ -77,7 +77,7 @@ MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvzV3R48ve50etEd4BtryHzo1x1h1tC1poHkS
     // Mock the responses for KMS functions
     (getKMSClient as jest.Mock).mockReturnValue(false);
 
-    await expect(generateJWK()).rejects.toThrowError("KMS client not found.");
+    await expect(generateJWK()).rejects.toThrow("KMS client not found.");
   });
 
   it("throws error if kms key generation fails", async () => {
@@ -85,8 +85,6 @@ MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvzV3R48ve50etEd4BtryHzo1x1h1tC1poHkS
     (getKMSClient as jest.Mock).mockReturnValue(true);
     (createKMSKey as jest.Mock).mockReturnValue({});
 
-    await expect(generateJWK()).rejects.toThrowError(
-      "Unable to create KMS key.",
-    );
+    await expect(generateJWK()).rejects.toThrow("Unable to create KMS key.");
   });
 });
