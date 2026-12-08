@@ -47,8 +47,8 @@ describe("admin app actions section", () => {
     const claimRow = within(legacyTable).getByRole("row", {
       name: /Claim offer/,
     });
-    const signInRow = within(legacyTable).getByRole("row", {
-      name: /Sign in with World ID/,
+    const emptyActionRow = within(legacyTable).getByRole("row", {
+      name: /Legacy action/,
     });
     const worldId40Table = screen.getByRole("table", {
       name: "World ID 4.0 actions usage",
@@ -56,7 +56,9 @@ describe("admin app actions section", () => {
 
     expect(within(claimRow).getByText("12,345")).toBeVisible();
     expect(within(claimRow).getByText("12,000")).toBeVisible();
-    expect(within(signInRow).getByText("(empty action value)")).toBeVisible();
+    expect(
+      within(emptyActionRow).getByText("(empty action value)"),
+    ).toBeVisible();
     expect(within(worldId40Table).getByText("staging")).toBeVisible();
     expect(within(worldId40Table).getByText("42")).toBeVisible();
     expect(screen.getByText(/not filtered by claim date/i)).toBeVisible();

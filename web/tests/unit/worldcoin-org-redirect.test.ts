@@ -2,9 +2,8 @@
 // route-matching internals (source regex + host `has` + destination building),
 // so the worldcoin.org -> world.org sunset redirect is validated end-to-end
 // without spinning up a server. The key guarantees under test: UI paths move to
-// world.org while /api/* and /.well-known/* stay on worldcoin.org (so API and
-// OIDC consumers keep working), host matching is anchored per env, and there is
-// no redirect loop back from world.org.
+// world.org while /api/* stays on worldcoin.org, host matching is anchored per
+// environment, and there is no redirect loop back from world.org.
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { pathToRegexp } = require("next/dist/compiled/path-to-regexp");
@@ -130,8 +129,8 @@ describe("worldcoin.org portal sunset [UI paths]", () => {
 });
 // #endregion
 
-// #region API and OIDC stay on worldcoin.org
-describe("worldcoin.org portal sunset [API/OIDC excluded]", () => {
+// #region API stays on worldcoin.org
+describe("worldcoin.org portal sunset [API excluded]", () => {
   it("does not redirect the machine API (POST verify etc. keep working)", () => {
     expect(
       resolve("developer.worldcoin.org", "/api/v4/verify/app_123"),
@@ -146,10 +145,13 @@ describe("worldcoin.org portal sunset [API/OIDC excluded]", () => {
     expect(resolve("developer.worldcoin.org", "/api/health")).toBeUndefined();
   });
 
-  it("does not redirect /.well-known/* (OIDC discovery)", () => {
+  it("redirects the retired OpenID discovery path", () => {
     expect(
       resolve("developer.worldcoin.org", "/.well-known/openid-configuration"),
-    ).toBeUndefined();
+    ).toEqual({
+      status: 308,
+      location: "https://developer.world.org/.well-known/openid-configuration",
+    });
   });
 });
 // #endregion

@@ -62,14 +62,6 @@ export function errorNotAllowed(method: string = "", req: NextRequest) {
   });
 }
 
-type OIDCErrorParam =
-  | "invalid_request"
-  | "invalid_client"
-  | "invalid_grant"
-  | "unauthorized_client"
-  | "unsupported_grant_type"
-  | "invalid_scope";
-
 export function errorUnauthenticated(
   detail: string = "Invalid credentials.",
   req: NextRequest,
@@ -126,40 +118,6 @@ export function errorValidation(
     req,
     app_id,
   });
-}
-
-export function errorOIDCResponse(
-  statusCode: number,
-  code: OIDCErrorParam,
-  detail: string = "Something went wrong",
-  attribute: string | null = null,
-  req: NextRequest,
-  app_id?: string,
-) {
-  if (statusCode >= 500) {
-    logger.error(`OIDC Error ${detail}`, {
-      req,
-      error: { statusCode, code, attribute },
-      app_id,
-    });
-  } else {
-    logger.debug(`OIDC Error ${detail}`, {
-      req,
-      error: { statusCode, code, attribute },
-      app_id,
-    });
-  }
-
-  return NextResponse.json(
-    {
-      code,
-      detail,
-      attribute,
-      error: code, // OAuth 2.0 spec
-      error_description: detail, // OAuth 2.0 spec
-    },
-    { status: statusCode },
-  );
 }
 
 export function errorHasuraQuery({

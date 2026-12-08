@@ -1,7 +1,5 @@
 import { ClaimRotationSlotDocument } from "@/api/hasura/rotate-signer-key/graphql/claim-rotation-slot.generated";
 import { GetRpRegistrationDocument } from "@/api/hasura/rotate-signer-key/graphql/get-rp-registration.generated";
-import { FetchAppSecretDocument } from "@/api/helpers/oidc/graphql/fetch-app-secret-query.generated";
-import { FetchOidcAppDocument } from "@/api/helpers/oidc/graphql/fetch-oidc-app.generated";
 import { AppPrecheckByActionQueryDocument } from "@/api/v1/precheck/[app_id]/graphql/app-precheck-by-action.generated";
 import { AppPrecheckQueryDocument } from "@/api/v1/precheck/[app_id]/graphql/app-precheck.generated";
 import { FetchAppActionDocument } from "@/api/v2/verify/graphql/fetch-app-action.generated";
@@ -19,8 +17,6 @@ describe("deleted app guards", () => {
       AppPrecheckQueryDocument,
       AppPrecheckByActionQueryDocument,
       FetchAppActionDocument,
-      FetchOidcAppDocument,
-      FetchAppSecretDocument,
     ];
 
     for (const document of documents) {

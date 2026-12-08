@@ -7,7 +7,7 @@ query FetchAppEnv($id: String!) {
       rp_id
     }
   }
-  # Exclude auto-created "Sign in with World ID" actions (action = "") as they have their own dedicated page
+  # Empty action values belong to legacy records and are not configurable actions.
   action(where: { app_id: { _eq: $id }, action: { _neq: "" } }, limit: 1) {
     id
   }

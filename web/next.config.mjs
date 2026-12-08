@@ -74,13 +74,13 @@ const nextConfig = {
       // Sunset the worldcoin.org portal hosts in favor of world.org. Browser
       // paths are redirected, including the Auth0 browser routes under
       // /api/auth/* so the whole login flow (and its cookies) stays on one
-      // registrable domain. The machine API (other /api/*) and /.well-known/*
-      // stay on worldcoin.org so existing API and OIDC consumers (POST verify,
-      // CORS preflight, discovery/JWKS) keep working. :subdomain maps each env to
+      // registrable domain. The machine API (other /api/*) stays on
+      // worldcoin.org so existing API consumers (POST verify and CORS preflight)
+      // keep working. :subdomain maps each env to
       // its world.org sibling; runs before middleware so auth never sees the
       // legacy host.
       {
-        source: "/:path((?!api/(?!auth/)|\\.well-known/).*)",
+        source: "/:path((?!api/(?!auth/)).*)",
         has: [
           {
             type: "host",
@@ -112,15 +112,6 @@ const nextConfig = {
         permanent: false,
         destination:
           "https://worldcoin.pactsafe.io/rjd5nsvyq.html#contract-b1q9midy9",
-      },
-    ];
-  },
-
-  async rewrites() {
-    return [
-      {
-        source: "/.well-known/openid-configuration",
-        destination: "/api/v1/oidc/openid-configuration",
       },
     ];
   },

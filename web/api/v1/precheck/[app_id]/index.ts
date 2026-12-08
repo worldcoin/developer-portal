@@ -223,8 +223,6 @@ export async function POST(
       const response = {
         ...app,
         actions: undefined,
-        sign_in_with_world_id: action === "",
-        is_sign_in: action === "",
         action: syntheticAction,
         can_user_verify: CanUserVerifyType.Yes,
       };
@@ -270,8 +268,6 @@ export async function POST(
   const response = {
     ...app,
     actions: undefined,
-    sign_in_with_world_id: action === "", // DEPRECATED: will be removed in v2
-    is_sign_in: action === "",
     action: { ...actionItem, nullifiers: undefined },
     ...(nullifier
       ? {
@@ -287,11 +283,6 @@ export async function POST(
     // On-chain actions uniqueness cannot be verified in the Developer Portal
     response.can_user_verify = CanUserVerifyType.OnChain;
   } else {
-    if (response.sign_in_with_world_id) {
-      // User can always verify for sign in with World ID
-      response.can_user_verify = CanUserVerifyType.Yes;
-    }
-
     // ANCHOR: If a nullifier hash is provided, determine if the user can verify
     if (nullifier_hash && response.action) {
       response.can_user_verify = canVerifyForAction(

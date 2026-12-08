@@ -3,13 +3,7 @@ import {
   generateServiceJWT,
   generateUserJWT,
 } from "@/api/helpers/jwts";
-import { generateHashedSecret } from "@/api/helpers/utils";
-import {
-  ApolloClient,
-  InMemoryCache,
-  createHttpLink,
-  gql,
-} from "@apollo/client";
+import { ApolloClient, InMemoryCache, createHttpLink } from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 import { integrationDBExecuteQuery } from "./setup";
 
@@ -22,44 +16,6 @@ export const testGetDefaultApp = async () => {
     "SELECT * FROM app limit 1;",
   );
   return response.rows[0].id;
-};
-
-export const testGetSignInApp = async () => {
-  const response = await integrationDBExecuteQuery(
-    "SELECT * FROM app WHERE name = 'Sign In App' limit 1;",
-  );
-  return response.rows[0].id;
-};
-
-export const setClientSecret = async (app_id: string) => {
-  const { secret: client_secret, hashed_secret } = generateHashedSecret(app_id);
-
-  const client = await getAPIServiceClient();
-
-  const mutation = gql`
-    mutation UpdateSecret($app_id: String!, $hashed_secret: String!) {
-      update_action(
-        where: { app_id: { _eq: $app_id }, action: { _eq: "" } }
-        _set: { client_secret: $hashed_secret }
-      ) {
-        affected_rows
-      }
-    }
-  `;
-
-  const response = await client.mutate<any>({
-    mutation,
-    variables: {
-      app_id,
-      hashed_secret,
-    },
-  });
-
-  if (response.data?.update_action?.affected_rows !== 1) {
-    throw new Error("Unable to update client secret.");
-  }
-
-  return { client_secret };
 };
 
 export const getAPIUserClient = async (params?: {
