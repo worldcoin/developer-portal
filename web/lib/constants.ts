@@ -21,6 +21,11 @@ export const APPS_WITH_CUSTOM_EXTERNAL_NULLIFIER = [
   "app_1f7f2c379f20307a414f6cf8b544ec8a", // Grants app - uses 0xB16B00B5 for humanity verification
 ];
 
+// `wid/waf/<window>/<index>`, with `/<epoch>` after an emergency key rotation.
+// Keep in sync with the billing pattern in get-rp-usage.graphql.
+export const BOT_PREVENTION_ACTION_PATTERN =
+  /^wid\/waf\/[0-9]+\/[0-9]+(\/[0-9]+)?$/;
+
 // ANCHOR: Production Sequencers
 export const ORB_SEQUENCER = "https://signup-orb-ethereum.crypto.worldcoin.org";
 export const PHONE_SEQUENCER =

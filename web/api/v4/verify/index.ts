@@ -6,6 +6,7 @@ import {
   RpRegistrationStatus,
 } from "@/api/helpers/rp-utils";
 import { validateRequestSchema } from "@/api/helpers/validate-request-schema";
+import { BOT_PREVENTION_ACTION_PATTERN } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -48,7 +49,8 @@ function parseSelfieIntegrity(values: string[]): SelfieIntegrity | null {
  *
  * Query `selfie_integrity`: `required` (default) or `optional`. With `optional`,
  * a Self Check 4.0 response is accepted without a World App integrity bundle,
- * so its `sybil_score` is not attested.
+ * so its `sybil_score` is not attested. Bot Prevention actions always require
+ * a v2 integrity bundle for Self Check 4.0.
  */
 export async function POST(
   req: NextRequest,
@@ -238,11 +240,11 @@ async function verify(
         ? "staging"
         : parsedParams.environment;
 
-    // A relying party that accepts an unattested Self Check score, for example
-    // from a web authenticator, opts out with `selfie_integrity=optional`. A
-    // bundle that is present is still verified below.
+    const isBotPreventionAction = BOT_PREVENTION_ACTION_PATTERN.test(
+      parsedParams.action ?? "",
+    );
     const requiresSelfieCheckIntegrity =
-      selfieIntegrity === "required" &&
+      (selfieIntegrity === "required" || isBotPreventionAction) &&
       parsedParams.protocol_version === "4.0" &&
       (parsedParams.responses as Array<{ issuer_schema_id?: unknown }>).some(
         (response) => Number(response.issuer_schema_id) === 11,
