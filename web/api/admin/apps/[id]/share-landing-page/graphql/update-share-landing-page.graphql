@@ -1,0 +1,8 @@
+mutation UpdateShareLandingPage($id: String!, $url: String) {
+  update_app_by_pk(
+    pk_columns: { id: $id }
+    _set: { share_landing_page_url: $url }
+  ) {
+    id
+  }
+}

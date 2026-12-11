@@ -3,6 +3,7 @@ query FetchAdminAppDetails($appId: String!) {
     id
     name
     team_id
+    share_landing_page_url
     created_at
     deleted_at
     team {
