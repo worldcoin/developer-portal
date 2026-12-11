@@ -325,6 +325,9 @@ export async function GET(
   const responseBody = {
     app_data: {
       ...formattedMetadata,
+      share_landing_page_url: isMetadataVerified
+        ? parsedAppMetadata.app.share_landing_page_url
+        : null,
       enable_face_check: await isFaceCheckEnabled(app_id),
     },
   };

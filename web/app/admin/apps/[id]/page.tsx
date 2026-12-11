@@ -1,4 +1,4 @@
-import { requireAdminUser } from "@/lib/admin-auth";
+import { AdminHasuraRole, requireAdminUser } from "@/lib/admin-auth";
 import { generateMetaTitle } from "@/lib/genarate-title";
 import { AdminAppPage } from "@/scenes/Admin/apps/id/page";
 import type { Metadata } from "next";
@@ -12,8 +12,13 @@ export const metadata: Metadata = {
 };
 
 export default async function Page({ params }: PageProps) {
-  await requireAdminUser();
+  const admin = await requireAdminUser();
   const { id } = await params;
 
-  return <AdminAppPage appId={id} />;
+  return (
+    <AdminAppPage
+      appId={id}
+      canEditLandingPage={admin.role === AdminHasuraRole.Write}
+    />
+  );
 }

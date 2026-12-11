@@ -2363,6 +2363,7 @@ export type App = {
   rp_registration: Array<Rp_Registration>;
   /** An aggregate relationship */
   rp_registration_aggregate: Rp_Registration_Aggregate;
+  share_landing_page_url?: Maybe<Scalars["String"]["output"]>;
   status: Scalars["String"]["output"];
   /** An object relationship */
   team: Team;
@@ -2542,6 +2543,7 @@ export type App_Bool_Exp = {
   rating_sum?: InputMaybe<Int_Comparison_Exp>;
   rp_registration?: InputMaybe<Rp_Registration_Bool_Exp>;
   rp_registration_aggregate?: InputMaybe<Rp_Registration_Aggregate_Bool_Exp>;
+  share_landing_page_url?: InputMaybe<String_Comparison_Exp>;
   status?: InputMaybe<String_Comparison_Exp>;
   team?: InputMaybe<Team_Bool_Exp>;
   team_id?: InputMaybe<String_Comparison_Exp>;
@@ -2741,6 +2743,7 @@ export type App_Insert_Input = {
   rating_count?: InputMaybe<Scalars["Int"]["input"]>;
   rating_sum?: InputMaybe<Scalars["Int"]["input"]>;
   rp_registration?: InputMaybe<Rp_Registration_Arr_Rel_Insert_Input>;
+  share_landing_page_url?: InputMaybe<Scalars["String"]["input"]>;
   status?: InputMaybe<Scalars["String"]["input"]>;
   team?: InputMaybe<Team_Obj_Rel_Insert_Input>;
   team_id?: InputMaybe<Scalars["String"]["input"]>;
@@ -2761,6 +2764,7 @@ export type App_Max_Fields = {
   name?: Maybe<Scalars["String"]["output"]>;
   rating_count?: Maybe<Scalars["Int"]["output"]>;
   rating_sum?: Maybe<Scalars["Int"]["output"]>;
+  share_landing_page_url?: Maybe<Scalars["String"]["output"]>;
   status?: Maybe<Scalars["String"]["output"]>;
   team_id?: Maybe<Scalars["String"]["output"]>;
   updated_at?: Maybe<Scalars["timestamptz"]["output"]>;
@@ -2779,6 +2783,7 @@ export type App_Max_Order_By = {
   name?: InputMaybe<Order_By>;
   rating_count?: InputMaybe<Order_By>;
   rating_sum?: InputMaybe<Order_By>;
+  share_landing_page_url?: InputMaybe<Order_By>;
   status?: InputMaybe<Order_By>;
   team_id?: InputMaybe<Order_By>;
   updated_at?: InputMaybe<Order_By>;
@@ -3727,6 +3732,7 @@ export type App_Min_Fields = {
   name?: Maybe<Scalars["String"]["output"]>;
   rating_count?: Maybe<Scalars["Int"]["output"]>;
   rating_sum?: Maybe<Scalars["Int"]["output"]>;
+  share_landing_page_url?: Maybe<Scalars["String"]["output"]>;
   status?: Maybe<Scalars["String"]["output"]>;
   team_id?: Maybe<Scalars["String"]["output"]>;
   updated_at?: Maybe<Scalars["timestamptz"]["output"]>;
@@ -3745,6 +3751,7 @@ export type App_Min_Order_By = {
   name?: InputMaybe<Order_By>;
   rating_count?: InputMaybe<Order_By>;
   rating_sum?: InputMaybe<Order_By>;
+  share_landing_page_url?: InputMaybe<Order_By>;
   status?: InputMaybe<Order_By>;
   team_id?: InputMaybe<Order_By>;
   updated_at?: InputMaybe<Order_By>;
@@ -3794,6 +3801,7 @@ export type App_Order_By = {
   rating_count?: InputMaybe<Order_By>;
   rating_sum?: InputMaybe<Order_By>;
   rp_registration_aggregate?: InputMaybe<Rp_Registration_Aggregate_Order_By>;
+  share_landing_page_url?: InputMaybe<Order_By>;
   status?: InputMaybe<Order_By>;
   team?: InputMaybe<Team_Order_By>;
   team_id?: InputMaybe<Order_By>;
@@ -4741,6 +4749,8 @@ export enum App_Select_Column {
   /** column name */
   RatingSum = "rating_sum",
   /** column name */
+  ShareLandingPageUrl = "share_landing_page_url",
+  /** column name */
   Status = "status",
   /** column name */
   TeamId = "team_id",
@@ -4795,6 +4805,7 @@ export type App_Set_Input = {
   name?: InputMaybe<Scalars["String"]["input"]>;
   rating_count?: InputMaybe<Scalars["Int"]["input"]>;
   rating_sum?: InputMaybe<Scalars["Int"]["input"]>;
+  share_landing_page_url?: InputMaybe<Scalars["String"]["input"]>;
   status?: InputMaybe<Scalars["String"]["input"]>;
   team_id?: InputMaybe<Scalars["String"]["input"]>;
   updated_at?: InputMaybe<Scalars["timestamptz"]["input"]>;
@@ -5100,6 +5111,7 @@ export type App_Stream_Cursor_Value_Input = {
   name?: InputMaybe<Scalars["String"]["input"]>;
   rating_count?: InputMaybe<Scalars["Int"]["input"]>;
   rating_sum?: InputMaybe<Scalars["Int"]["input"]>;
+  share_landing_page_url?: InputMaybe<Scalars["String"]["input"]>;
   status?: InputMaybe<Scalars["String"]["input"]>;
   team_id?: InputMaybe<Scalars["String"]["input"]>;
   updated_at?: InputMaybe<Scalars["timestamptz"]["input"]>;
@@ -5151,6 +5163,8 @@ export enum App_Update_Column {
   RatingCount = "rating_count",
   /** column name */
   RatingSum = "rating_sum",
+  /** column name */
+  ShareLandingPageUrl = "share_landing_page_url",
   /** column name */
   Status = "status",
   /** column name */

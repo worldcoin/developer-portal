@@ -5,11 +5,13 @@ import { AppStatus, type StatusVariant } from "@/components/AppStatus";
 import { StatusBadge } from "@/components/AdminDashboard/Teams/StatusBadge";
 import { TeamMetric } from "@/components/AdminDashboard/Teams/TeamMetric";
 import { UIModule } from "@/components/AdminDashboard/UIModule";
+import { ShareLandingPageForm } from "./ShareLandingPageForm";
 import { AdminAppActionsSection } from "./ActionsSection";
 import { fetchAdminAppDetails } from "./server/fetch-app-details";
 
 type AdminAppPageProps = {
   appId: string;
+  canEditLandingPage: boolean;
 };
 
 const metadataStatusVariants = new Set<StatusVariant>([
@@ -31,7 +33,10 @@ const metadataStatusLabels: Record<StatusVariant, string> = {
   verified: "Verified",
 };
 
-export const AdminAppPage = async ({ appId }: AdminAppPageProps) => {
+export const AdminAppPage = async ({
+  appId,
+  canEditLandingPage,
+}: AdminAppPageProps) => {
   const details = await fetchAdminAppDetails(appId);
 
   if (!details) {
@@ -130,6 +135,28 @@ export const AdminAppPage = async ({ appId }: AdminAppPageProps) => {
               </dd>
             </div>
           </dl>
+          <section className="mt-6">
+            {canEditLandingPage && !details.app.deleted_at ? (
+              <ShareLandingPageForm
+                key={JSON.stringify([
+                  appId,
+                  details.app.share_landing_page_url,
+                ])}
+                appId={appId}
+                currentUrl={details.app.share_landing_page_url ?? null}
+              />
+            ) : (
+              <>
+                <h3 className="text-14 font-semibold text-grey-900">
+                  Share landing page URL
+                </h3>
+                <p className="mt-1 text-14 break-all text-grey-500">
+                  {details.app.share_landing_page_url ??
+                    "World ID download page"}
+                </p>
+              </>
+            )}
+          </section>
           <section className="mt-6">
             <h3 className="text-14 font-semibold text-grey-900">
               Metadata workflow
