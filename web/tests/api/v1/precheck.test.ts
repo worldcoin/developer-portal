@@ -166,6 +166,8 @@ describe("/api/v1/precheck/[app_id]", () => {
         "https://cdn.test.com/app_staging_6d1c9fb86751a40d952749022db1c1/logo_img.png",
       enable_face_check: false,
       credential_request: { subtype: null },
+      sign_in_with_world_id: false,
+      is_sign_in: false,
       can_user_verify: "undetermined", // Because no `nullifier_hash` was provided
       action: {
         action: "swag_pack_2022",
@@ -180,6 +182,27 @@ describe("/api/v1/precheck/[app_id]", () => {
       [],
       { cacheNotFound: true },
     );
+  });
+
+  test("preserves legacy sign-in flags for an empty action", async () => {
+    AppPrecheckQuery.mockResolvedValue({ app: [appPayload] });
+
+    const response = await POST(
+      new NextRequest(
+        `http://localhost:3000/api/v1/precheck/${appPayload.id}`,
+        {
+          method: "POST",
+          body: JSON.stringify({ action: "" }),
+        },
+      ),
+      { params: Promise.resolve({ app_id: appPayload.id }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      sign_in_with_world_id: true,
+      is_sign_in: true,
+    });
   });
 
   test("returns the registered RP ID for apps with custom external nullifiers", async () => {
