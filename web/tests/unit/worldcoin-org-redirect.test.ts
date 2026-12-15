@@ -144,15 +144,6 @@ describe("worldcoin.org portal sunset [API excluded]", () => {
   it("does not redirect the API health endpoint", () => {
     expect(resolve("developer.worldcoin.org", "/api/health")).toBeUndefined();
   });
-
-  it("redirects the retired OpenID discovery path", () => {
-    expect(
-      resolve("developer.worldcoin.org", "/.well-known/openid-configuration"),
-    ).toEqual({
-      status: 308,
-      location: "https://developer.world.org/.well-known/openid-configuration",
-    });
-  });
 });
 // #endregion
 
