@@ -37,7 +37,6 @@ query AppPrecheckByActionQuery(
       action
       description
       max_verifications
-      max_accounts_per_user
       status
       privacy_policy_uri
       terms_uri

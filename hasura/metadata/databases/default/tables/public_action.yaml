@@ -13,20 +13,6 @@ array_relationships:
         table:
           name: nullifier
           schema: public
-  - name: redirects
-    using:
-      foreign_key_constraint_on:
-        column: action_id
-        table:
-          name: redirect
-          schema: public
-computed_fields:
-  - name: redirect_count
-    definition:
-      function:
-        name: count_redirects
-        schema: public
-    comment: a computed field listing how many redirect_uris are added
 insert_permissions:
   - role: api_key
     permission:
@@ -43,7 +29,6 @@ insert_permissions:
         - creation_mode
         - description
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
   - role: service
@@ -61,7 +46,6 @@ insert_permissions:
         - creation_mode
         - description
         - external_nullifier
-        - max_accounts_per_user
         - max_verifications
         - name
         - app_flow_on_complete
@@ -92,7 +76,6 @@ select_permissions:
         - external_nullifier
         - id
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
         - status
@@ -102,8 +85,6 @@ select_permissions:
         - webhook_uri
         - post_action_deep_link_ios
         - post_action_deep_link_android
-      computed_fields:
-        - redirect_count
       filter:
         app:
           team_id:
@@ -113,14 +94,12 @@ select_permissions:
       columns:
         - action
         - app_id
-        - client_secret
         - created_at
         - creation_mode
         - description
         - external_nullifier
         - id
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
         - privacy_policy_uri
@@ -131,8 +110,6 @@ select_permissions:
         - webhook_pem
         - post_action_deep_link_ios
         - post_action_deep_link_android
-      computed_fields:
-        - redirect_count
       filter:
         _and:
           - app:
@@ -155,7 +132,6 @@ select_permissions:
         - external_nullifier
         - id
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
         - privacy_policy_uri
@@ -182,7 +158,6 @@ update_permissions:
       columns:
         - description
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
       filter:
@@ -204,11 +179,9 @@ update_permissions:
     permission:
       columns:
         - app_flow_on_complete
-        - client_secret
         - description
         - external_nullifier
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
         - privacy_policy_uri
@@ -238,7 +211,6 @@ update_permissions:
       columns:
         - description
         - kiosk_enabled
-        - max_accounts_per_user
         - max_verifications
         - name
         - privacy_policy_uri

@@ -22,7 +22,6 @@ export type GetActionsQuery = {
     external_nullifier: string;
     kiosk_enabled: boolean;
     name: string;
-    max_accounts_per_user: number;
     max_verifications: number;
     app_flow_on_complete?: unknown | null;
     webhook_uri?: string | null;
@@ -179,10 +178,6 @@ export const GetActionsDocument = {
                   name: { kind: "Name", value: "kiosk_enabled" },
                 },
                 { kind: "Field", name: { kind: "Name", value: "name" } },
-                {
-                  kind: "Field",
-                  name: { kind: "Name", value: "max_accounts_per_user" },
-                },
                 {
                   kind: "Field",
                   name: { kind: "Name", value: "max_verifications" },

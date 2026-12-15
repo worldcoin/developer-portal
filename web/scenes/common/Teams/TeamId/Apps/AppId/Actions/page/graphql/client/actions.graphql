@@ -12,7 +12,6 @@ query GetActions($app_id: String!, $condition: [action_bool_exp!]) {
     external_nullifier
     kiosk_enabled
     name
-    max_accounts_per_user
     max_verifications
     app_flow_on_complete
     webhook_uri
