@@ -48,7 +48,7 @@ describe("admin app actions section", () => {
       name: /Claim offer/,
     });
     const signInRow = within(legacyTable).getByRole("row", {
-      name: /Sign in with World ID/,
+      name: /Sign in with World ID \(shut down\)/,
     });
     const worldId40Table = screen.getByRole("table", {
       name: "World ID 4.0 actions usage",

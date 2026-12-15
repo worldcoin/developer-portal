@@ -14,10 +14,10 @@ const formatCount = (value: number) => numberFormatter.format(value);
 
 const getLegacyActionName = (action: AdminLegacyActionUsage) => {
   if (action.action === "") {
-    return "Sign in with World ID";
+    return "Sign in with World ID (shut down)";
   }
 
-  return action.name || action.action || "Unnamed action";
+  return action.name || action.action || "Legacy action";
 };
 
 const LegacyActionsTable = ({

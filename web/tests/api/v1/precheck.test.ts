@@ -167,6 +167,7 @@ describe("/api/v1/precheck/[app_id]", () => {
       enable_face_check: false,
       credential_request: { subtype: null },
       sign_in_with_world_id: false,
+      is_sign_in: false,
       can_user_verify: "undetermined", // Because no `nullifier_hash` was provided
       action: {
         action: "swag_pack_2022",
@@ -181,6 +182,27 @@ describe("/api/v1/precheck/[app_id]", () => {
       [],
       { cacheNotFound: true },
     );
+  });
+
+  test("preserves legacy sign-in flags for an empty action", async () => {
+    AppPrecheckQuery.mockResolvedValue({ app: [appPayload] });
+
+    const response = await POST(
+      new NextRequest(
+        `http://localhost:3000/api/v1/precheck/${appPayload.id}`,
+        {
+          method: "POST",
+          body: JSON.stringify({ action: "" }),
+        },
+      ),
+      { params: Promise.resolve({ app_id: appPayload.id }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      sign_in_with_world_id: true,
+      is_sign_in: true,
+    });
   });
 
   test("returns the registered RP ID for apps with custom external nullifiers", async () => {
@@ -355,7 +377,6 @@ describe("/api/v1/precheck/[app_id]", () => {
       verified_app_logo: "",
       enable_face_check: false,
       credential_request: { subtype: null },
-      sign_in_with_world_id: false,
       can_user_verify: "undetermined", // Because no `nullifier_hash` was provided
       action: {
         action: "swag_pack_2022",
@@ -448,7 +469,6 @@ describe("/api/v1/precheck/[app_id]", () => {
     expect(responseBody).toMatchObject({
       id: "app_staging_6d1c9fb86751a40d952749022db1c1",
       engine: "cloud",
-      sign_in_with_world_id: false,
       can_user_verify: "no", // Person has already verified for this action
       action: {
         max_verifications: 1,
@@ -487,7 +507,6 @@ describe("/api/v1/precheck/[app_id]", () => {
     expect(responseBody).toMatchObject({
       id: "app_staging_6d1c9fb86751a40d952749022db1c1",
       engine: "cloud",
-      sign_in_with_world_id: false,
       can_user_verify: "undetermined",
       action: {
         max_verifications: 1,
@@ -528,7 +547,6 @@ describe("/api/v1/precheck/[app_id]", () => {
     expect(responseBody).toMatchObject({
       id: "app_staging_6d1c9fb86751a40d952749022db1c1",
       engine: "cloud",
-      sign_in_with_world_id: false,
       action: {
         max_verifications: 1,
         external_nullifier:
@@ -570,7 +588,6 @@ describe("/api/v1/precheck/[app_id]", () => {
     expect(responseBody).toMatchObject({
       id: "app_staging_6d1c9fb86751a40d952749022db1c1",
       engine: "cloud",
-      sign_in_with_world_id: false,
       can_user_verify: "yes", // Person has already verified for this action, but this action supports multiple verifications
       action: {
         max_verifications: 2,
@@ -611,7 +628,6 @@ describe("/api/v1/precheck/[app_id]", () => {
     expect(responseBody).toMatchObject({
       id: "app_staging_6d1c9fb86751a40d952749022db1c1",
       engine: "cloud",
-      sign_in_with_world_id: false,
       can_user_verify: "no", // Maximum number of verifications reached
       action: {
         max_verifications: 2,

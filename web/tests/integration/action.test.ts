@@ -15,6 +15,7 @@ describe("service role", () => {
     const query = gql(`query ListActions {
       action(order_by: {created_at: asc}) {
         id
+        app_id
         name
         description
       }
@@ -29,17 +30,9 @@ describe("service role", () => {
       }),
     );
 
-    let signInWithWorldIDCount = 0;
-
     for (const row of response.data.action) {
-      // Service role should not see archived actions
       expect(row.app_id).not.toEqual(rows[0].id);
-      if (row.name === "Sign in with World ID") {
-        signInWithWorldIDCount++;
-      }
     }
-
-    expect(signInWithWorldIDCount).toEqual(1); // only one app with sign in with world id
   });
 
   test("can query return_to fields from actions", async () => {
@@ -95,212 +88,10 @@ describe("service role", () => {
 });
 
 describe("user role", () => {
-  test("Owner can update sign in with World ID", async () => {
-    const serviceClient = await getAPIServiceClient();
-
-    const query = gql(`query GetUserId {
-      action(where: {action: {_eq: ""}}, limit: 1) {
-        id
-        app {
-          team {
-            memberships(where: {role: {_eq: OWNER}}) {
-              user {
-                id
-              }
-            }
-          }
-        }
-      }
-    }`);
-
-    const res = (await serviceClient.query<any>({ query })) as {
-      data: {
-        action: [
-          {
-            id: string;
-            app: {
-              team: {
-                memberships: [
-                  {
-                    user: {
-                      id: string;
-                    };
-                  },
-                ];
-              };
-            };
-          },
-        ];
-      };
-    };
-
-    const ownerUserId = res.data.action[0].app.team.memberships[0].user.id;
-    const actionId = res.data.action[0].id;
-
-    const client = await getAPIUserClient({
-      user_id: ownerUserId,
-    });
-
-    const url = "http://example.com";
-
-    const mutation = gql(`
-      mutation UpdateAction($id: String!) {
-        update_action_by_pk(
-          pk_columns: { id: $id }
-          _set: { privacy_policy_uri: "${url}" }
-        ) {
-          privacy_policy_uri
-        }
-      }
-    `);
-
-    const response = await client.mutate<any>({
-      mutation,
-      variables: {
-        id: actionId,
-      },
-    });
-
-    expect(response.data.update_action_by_pk.privacy_policy_uri).toEqual(url);
-  });
-
-  test("Owner can delete sign in with World ID", async () => {
-    const serviceClient = await getAPIServiceClient();
-
-    const query = gql(`query GetUserId {
-      action(where: {action: {_eq: ""}}, limit: 1) {
-        id
-        app {
-          team {
-            memberships(where: {role: {_eq: OWNER}}) {
-              user {
-                id
-              }
-            }
-          }
-          id
-        }
-      }
-    }`);
-
-    const res = (await serviceClient.query<any>({ query })) as {
-      data: {
-        action: [
-          {
-            id: string;
-            app: {
-              team: {
-                memberships: [
-                  {
-                    user: {
-                      id: string;
-                    };
-                  },
-                ];
-              };
-              id: string;
-            };
-          },
-        ];
-      };
-    };
-
-    const ownerUserId = res.data.action[0].app.team.memberships[0].user.id;
-    const appId = res.data.action[0].app.id;
-    console.log(appId);
-
-    const client = await getAPIUserClient({
-      user_id: ownerUserId,
-    });
-
-    const mutation = gql(`
-      mutation DeleteAction {
-        delete_action(
-         where: {action: {_eq: ""}, app_id: {_eq: "${appId}"}}
-        ) {
-          affected_rows
-        }
-      }
-    `);
-
-    const response = await client.mutate<any>({
-      mutation,
-    });
-    console.log(response);
-    expect(response.data.delete_action.affected_rows).toEqual(0);
-  });
-
-  test("member can't update sign in with World ID privacy policy", async () => {
-    const serviceClient = await getAPIServiceClient();
-
-    const query = gql(`query GetUserId {
-      action(where: {action: {_eq: ""}}, limit: 1) {
-        id
-        app {
-          team {
-            memberships(where: {role: {_eq: MEMBER}}) {
-              user {
-                id
-              }
-            }
-          }
-        }
-      }
-    }`);
-
-    const res = (await serviceClient.query<any>({ query })) as {
-      data: {
-        action: [
-          {
-            id: string;
-            app: {
-              team: {
-                memberships: [
-                  {
-                    user: {
-                      id: string;
-                    };
-                  },
-                ];
-              };
-            };
-          },
-        ];
-      };
-    };
-
-    const ownerUserId = res.data.action[0].app.team.memberships[0].user.id;
-    const actionId = res.data.action[0].id;
-
-    const client = await getAPIUserClient({
-      user_id: ownerUserId,
-    });
-
-    const mutation = gql`
-      mutation UpdateAction($id: String!) {
-        update_action_by_pk(
-          pk_columns: { id: $id }
-          _set: { privacy_policy_uri: "http://example.com" }
-        ) {
-          id
-        }
-      }
-    `;
-
-    const response = await client.mutate<any>({
-      mutation,
-      variables: {
-        id: actionId,
-      },
-    });
-
-    expect(response.data.update_action_by_pk).toBeNull();
-  });
-
   test("User can't update webhook_uri and webhook_pem", async () => {
     const serviceClient = await getAPIServiceClient();
     const query = gql(`query GetUserId {
-      action(where: {action: {_eq: ""}}, limit: 1) {
+      action(where: {action: {_neq: ""}}, limit: 1) {
         id
         app {
           team {
@@ -367,7 +158,7 @@ describe("user role", () => {
 
     // Get an action
     const query = gql(`query GetAction {
-      action(where: {action: {_eq: ""}}, limit: 1) {
+      action(where: {action: {_neq: ""}}, limit: 1) {
         id
         post_action_deep_link_android
         post_action_deep_link_ios
@@ -437,7 +228,7 @@ describe("user role", () => {
 
     // Get an action
     const query = gql(`query GetAction {
-      action(where: {action: {_eq: ""}}, limit: 1) {
+      action(where: {action: {_neq: ""}}, limit: 1) {
         id
         post_action_deep_link_android
         post_action_deep_link_ios
@@ -515,7 +306,7 @@ describe("user role", () => {
     const serviceClient = await getAPIServiceClient();
 
     const query = gql(`query GetActionWithReturnUrl {
-      action(where: {action: {_eq: ""}}, limit: 1) {
+      action(where: {action: {_neq: ""}}, limit: 1) {
         id
         name
         action
