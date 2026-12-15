@@ -26,6 +26,31 @@ const getPermission = (
 };
 
 describe("internal dashboard detail permissions", () => {
+  it("limits share landing page writes to dashboard writers on live apps", () => {
+    const table = "public_app.yaml";
+    const write = getPermission(
+      table,
+      "update_permissions:",
+      "internal_dashboard_write",
+    );
+    expect(write).toMatch(/columns:\s+- share_landing_page_url\s+filter:/);
+    expect(write).toMatch(/deleted_at:\s+_is_null: true/);
+    for (const role of [
+      "internal_dashboard_readonly",
+      "user",
+      "service",
+      "reviewer",
+      "api_key",
+      "qa",
+    ]) {
+      for (const section of ["insert_permissions:", "update_permissions:"]) {
+        expect(getPermission(table, section, role)).not.toContain(
+          "share_landing_page_url",
+        );
+      }
+    }
+  });
+
   it("allows only team member fields needed by the detail page", () => {
     const permission = getPermission("public_membership.yaml");
 

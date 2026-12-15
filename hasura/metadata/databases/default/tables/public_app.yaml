@@ -62,6 +62,13 @@ insert_permissions:
         - name
         - team_id
 select_permissions:
+  - role: internal_dashboard_write
+    permission:
+      columns:
+        - id
+      filter:
+        deleted_at:
+          _is_null: true
   - role: api_key
     permission:
       columns:
@@ -94,6 +101,7 @@ select_permissions:
         - deleted_at
         - id
         - name
+        - share_landing_page_url
         - team_id
       filter: {}
       allow_aggregations: true
@@ -112,6 +120,7 @@ select_permissions:
         - name
         - rating_count
         - rating_sum
+        - share_landing_page_url
         - status
         - team_id
       filter: {}
@@ -138,6 +147,14 @@ select_permissions:
               _is_null: true
       allow_aggregations: true
 update_permissions:
+  - role: internal_dashboard_write
+    permission:
+      columns:
+        - share_landing_page_url
+      filter:
+        deleted_at:
+          _is_null: true
+      check: null
   - role: api_key
     permission:
       columns:

@@ -61,6 +61,7 @@ export type GetAppMetadataQuery = {
     app: {
       __typename?: "app";
       rating_sum: number;
+      share_landing_page_url?: string | null;
       rating_count: number;
       deleted_at?: string | null;
       rp_registration: Array<{ __typename?: "rp_registration"; rp_id: string }>;
@@ -127,6 +128,7 @@ export const GetAppMetadataDocument = gql`
           id
         }
         rating_sum
+        share_landing_page_url
         rating_count
         deleted_at
       }
