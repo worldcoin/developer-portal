@@ -394,15 +394,19 @@ export const verifyProof = async (
       ? undefined
       : AbortSignal.timeout(PROVEKIT_VERIFY_TIMEOUT_MS);
 
-  const body = JSON.stringify({
+  const groth16Request = {
     root: parsedParams.merkle_root,
     nullifierHash: toBeHex(parsedParams.nullifier_hash.toBigInt()),
     externalNullifierHash: parsedParams.external_nullifier,
     signalHash: parsedParams.signal_hash,
     proof: parsedParams.proof,
     maxRootAgeSeconds: verifyParams.max_age ?? DEFAULT_MAX_ROOT_AGE,
-    ...(provekitProof === undefined ? {} : { provekitProof }),
-  });
+  };
+  const groth16Body = JSON.stringify(groth16Request);
+  const body =
+    provekitProof === undefined
+      ? groth16Body
+      : JSON.stringify({ ...groth16Request, provekitProof });
 
   const sequencerUrl =
     sequencerMapping[verifyParams.verification_level]?.[
@@ -421,6 +425,11 @@ export const verifyProof = async (
   if (!response.ok) {
     // The v4 route's 422 comes from body deserialization and has no JSON error body.
     if (provekitProof !== undefined && response.status === 422) {
+      // Also what a portal/sequencer contract drift looks like, so keep it visible.
+      logger.warn("Sequencer rejected the ProveKit request body", {
+        upstream_status: response.status,
+        verification_level: verifyParams.verification_level,
+      });
       return {
         error: {
           message: "The provided ProveKit proof is improperly formatted.",
@@ -447,15 +456,16 @@ export const verifyProof = async (
             (!verifyParams.is_staging).toString()
           ];
 
+        // Groth16 alone tells which environment the root belongs to.
         try {
           const oppositeResponse = await fetch(
-            `${oppositeSequencerUrl}/${route}`,
+            `${oppositeSequencerUrl}/v2/semaphore-proof/verify`,
             {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
-              body,
+              body: groth16Body,
               signal,
             },
           );

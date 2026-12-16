@@ -11,6 +11,9 @@ import * as yup from "yup";
  * V4 proofs include: identifier, issuer_schema_id, compressed_proof, nullifier, etc.
  */
 
+// Each one costs a ProveKit verification on the sequencer.
+const MAX_PROVEKIT_PROOFS = 5;
+
 // V3 response item schema
 const v3ResponseItemSchema = yup.object({
   // Identifier uses VerificationLevel values (legacy term for credential type: "orb", "device", "face")
@@ -31,6 +34,8 @@ const v3ResponseItemSchema = yup.object({
     .string()
     .strict()
     .typeError("provekit_proof must be a string")
+    // Printable ASCII only, so the length below is also the byte size.
+    .matches(/^[\x21-\x7e]*$/, "provekit_proof must be printable ASCII")
     .min(1, "provekit_proof must not be empty")
     .max(1024 * 1024, "provekit_proof must be at most 1 MiB")
     .optional(),
@@ -314,6 +319,16 @@ export const schema = yup
         return this.createError({
           path: "protocol_version",
           message: "Unknown protocol_version",
+        });
+      }
+
+      const provekitCount = responses.filter(
+        (item) => (item as { provekit_proof?: unknown })?.provekit_proof,
+      ).length;
+      if (provekitCount > MAX_PROVEKIT_PROOFS) {
+        return this.createError({
+          path: "responses",
+          message: `At most ${MAX_PROVEKIT_PROOFS} responses may carry a provekit_proof`,
         });
       }
 

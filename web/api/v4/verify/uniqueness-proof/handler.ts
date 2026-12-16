@@ -146,14 +146,15 @@ export async function handleUniquenessProofVerification(
   const firstSuccess = verificationResults.find((r) => r.success);
   const anySuccess = Boolean(firstSuccess);
 
-  // If no successful verifications, return 400 (500 if a verifier failed) with all results
+  // If no successful verifications, return 400 (5xx if a verifier failed) with all results
   if (!anySuccess) {
-    const serverStatus = verificationResults.find(
-      (r) => r.server_status,
-    )?.server_status;
     const firstEnvironmentMismatch = verificationResults.find(
       (result) => result.code === "environment_mismatch",
     );
+    // A mismatch is the definitive answer, so it is not reported as retryable.
+    const serverStatus = firstEnvironmentMismatch
+      ? undefined
+      : verificationResults.find((r) => r.server_status)?.server_status;
 
     await captureEvent({
       event: "action_verify_v4_failed",

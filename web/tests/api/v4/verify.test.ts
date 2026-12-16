@@ -868,6 +868,7 @@ describe("/api/v4/verify [provekit_proof validation]", () => {
     ["a non-string", { narg_string: "AQID" }],
     ["an empty string", ""],
     ["an over-limit string", "a".repeat(1024 * 1024 + 1)],
+    ["a non-ASCII string", "€".repeat(10)],
   ])("rejects %s with a 400", async (_name, provekitProof) => {
     const res = await verifyWith(provekitProof);
 
@@ -879,6 +880,28 @@ describe("/api/v4/verify [provekit_proof validation]", () => {
     });
     expect(body.detail).toContain("provekit_proof");
     expect(body.detail.length).toBeLessThan(200);
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
+  it("rejects more than five responses carrying a provekit_proof", async () => {
+    const res = await POST(
+      createRequest({
+        protocol_version: "3.0",
+        nonce: "1",
+        action: "verify",
+        responses: Array.from({ length: 6 }, () => ({
+          ...v3Response,
+          provekit_proof: "p",
+        })),
+      }),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      code: "validation_error",
+      attribute: "responses",
+    });
     expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
   });
 });

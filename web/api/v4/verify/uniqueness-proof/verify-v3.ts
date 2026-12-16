@@ -42,6 +42,18 @@ export async function processUniquenessProofV3(
         );
 
         if (error || !success) {
+          const serverStatus =
+            provekitProof !== undefined && (error?.statusCode ?? 400) >= 500
+              ? error?.statusCode
+              : undefined;
+          if (serverStatus) {
+            logger.error("Sequencer failed to verify ProveKit proof", {
+              appId,
+              identifier: item.identifier,
+              upstream_status: serverStatus,
+              code: error?.code,
+            });
+          }
           return {
             identifier: item.identifier,
             success: false,
@@ -50,10 +62,7 @@ export async function processUniquenessProofV3(
             detail:
               error?.message || "There was an error verifying this proof.",
             attribute: error?.attribute || undefined,
-            server_status:
-              provekitProof !== undefined && (error?.statusCode ?? 400) >= 500
-                ? error?.statusCode
-                : undefined,
+            server_status: serverStatus,
           };
         }
 

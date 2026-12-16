@@ -1,6 +1,6 @@
 import { Nullifier } from "@worldcoin/idkit-server/nullifier";
 import { handleUniquenessProofVerification } from "@/api/v4/verify/uniqueness-proof/handler";
-import { ORB_SEQUENCER } from "@/lib/constants";
+import { ORB_SEQUENCER, ORB_SEQUENCER_STAGING } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 import ddTrace from "dd-trace";
 import { NextRequest } from "next/server";
@@ -65,7 +65,16 @@ const sequencerResponse = (status: number, body?: unknown) => ({
 
 const fetchMock = jest.fn();
 
-const verify = (withProvekit = true) =>
+const v3Item = (withProvekit: boolean, identifier = "orb") => ({
+  identifier,
+  signal_hash: semaphoreProofParamsMock.signal_hash,
+  merkle_root: semaphoreProofParamsMock.merkle_root,
+  nullifier: Nullifier.fromHex(semaphoreProofParamsMock.nullifier_hash),
+  proof: semaphoreProofParamsMock.proof,
+  ...(withProvekit ? { provekit_proof: provekitProof } : {}),
+});
+
+const verifyItems = (responses: ReturnType<typeof v3Item>[]) =>
   handleUniquenessProofVerification(
     {} as never,
     rpId,
@@ -74,19 +83,22 @@ const verify = (withProvekit = true) =>
       action: "test-action",
       protocol_version: "3.0",
       environment: "production",
-      responses: [
-        {
-          identifier: "orb",
-          signal_hash: semaphoreProofParamsMock.signal_hash,
-          merkle_root: semaphoreProofParamsMock.merkle_root,
-          nullifier: Nullifier.fromHex(semaphoreProofParamsMock.nullifier_hash),
-          proof: semaphoreProofParamsMock.proof,
-          ...(withProvekit ? { provekit_proof: provekitProof } : {}),
-        },
-      ],
+      responses,
     },
     request,
   );
+
+const verify = (withProvekit = true) => verifyItems([v3Item(withProvekit)]);
+
+const expectNoProofRecorded = (body: unknown) =>
+  expect(
+    JSON.stringify([
+      body,
+      (logger.warn as jest.Mock).mock.calls,
+      (logger.error as jest.Mock).mock.calls,
+      captureEvent.mock.calls,
+    ]),
+  ).not.toContain(provekitProof);
 
 const sentRequest = (call = 0) => ({
   url: fetchMock.mock.calls[call][0] as string,
@@ -238,14 +250,7 @@ describe("v3 verification [ProveKit sequencer outcomes]", () => {
     });
     expect(body.results[0]).not.toHaveProperty("server_status");
     expectMetric("server_error", "prover_error");
-
-    const recorded = JSON.stringify([
-      body,
-      (logger.warn as jest.Mock).mock.calls,
-      (logger.error as jest.Mock).mock.calls,
-      captureEvent.mock.calls,
-    ]);
-    expect(recorded).not.toContain(provekitProof);
+    expectNoProofRecorded(body);
   });
 
   it("maps a sequencer 503 overload to a retryable 503", async () => {
@@ -311,6 +316,55 @@ describe("v3 verification [ProveKit sequencer outcomes]", () => {
       results: [{ success: false, code: "sequencer_timeout" }],
     });
     expectMetric("server_error", "sequencer_timeout");
+    expectNoProofRecorded(null);
+  });
+
+  it("keeps mapping a v2 sequencer 5xx to a client error without provekit_proof", async () => {
+    fetchMock.mockResolvedValue(
+      sequencerResponse(500, { errorId: "prover_error" }),
+    );
+
+    const response = await verify(false);
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      results: [{ success: false, code: "prover_error" }],
+    });
+  });
+
+  it("succeeds when another item verifies despite a ProveKit 5xx", async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes("/v4/")
+          ? sequencerResponse(500, { errorId: "prover_error" })
+          : sequencerResponse(200, { valid: true }),
+      ),
+    );
+
+    const response = await verifyItems([v3Item(true), v3Item(false, "device")]);
+
+    expect(response.status).toBe(200);
+    expect(InsertNullifierV4).toHaveBeenCalled();
+  });
+
+  it("probes the opposite environment with Groth16 only on invalid_root", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        sequencerResponse(400, { errorId: "invalid_root" }),
+      )
+      .mockResolvedValueOnce(sequencerResponse(200, { valid: true }));
+
+    const response = await verify();
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "environment_mismatch",
+    });
+    const probe = sentRequest(1);
+    expect(probe.url).toBe(
+      `${ORB_SEQUENCER_STAGING}/v2/semaphore-proof/verify`,
+    );
+    expect(probe.body).not.toHaveProperty("provekitProof");
   });
 });
 // #endregion
