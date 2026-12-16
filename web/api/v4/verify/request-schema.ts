@@ -27,6 +27,13 @@ const v3ResponseItemSchema = yup.object({
   merkle_root: yup.string().strict().required("merkle_root is required for v3"),
   nullifier: nullifierSchema.required("nullifier is required for v3"),
   proof: yup.string().strict().required("proof is required for v3"),
+  provekit_proof: yup
+    .string()
+    .strict()
+    .typeError("provekit_proof must be a string")
+    .min(1, "provekit_proof must not be empty")
+    .max(1024 * 1024, "provekit_proof must be at most 1 MiB")
+    .optional(),
   max_age: yup
     .number()
     .integer()
@@ -376,6 +383,7 @@ export interface UniquenessProofResponseV3 {
   merkle_root: string;
   nullifier: Nullifier;
   proof: string;
+  provekit_proof?: string;
   max_age?: number;
 }
 
