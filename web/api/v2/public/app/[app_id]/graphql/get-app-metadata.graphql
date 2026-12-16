@@ -55,6 +55,7 @@ query GetAppMetadata($app_id: String!, $locale: String!) {
         id
       }
       rating_sum
+      share_landing_page_url
       rating_count
       deleted_at
     }

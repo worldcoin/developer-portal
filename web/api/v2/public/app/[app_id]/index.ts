@@ -147,15 +147,9 @@ export async function GET(
 
     parsedAppMetadata = draft_metadata;
   } else if (app_metadata.length > 1) {
-    // If no specific metadata found by id, check for reviewer approved version
-    const approvedMetadata = app_metadata.find(
-      (meta) =>
-        meta.is_reviewer_world_app_approved &&
-        meta.verification_status === "verified",
-    );
-    if (approvedMetadata) {
-      parsedAppMetadata = approvedMetadata;
-    }
+    parsedAppMetadata =
+      app_metadata.find((meta) => meta.verification_status === "verified") ??
+      parsedAppMetadata;
   }
 
   const shouldShowDeleted = searchParams.get("show_deleted") === "true";
@@ -325,6 +319,9 @@ export async function GET(
   const responseBody = {
     app_data: {
       ...formattedMetadata,
+      share_landing_page_url: isMetadataVerified
+        ? parsedAppMetadata.app.share_landing_page_url
+        : null,
       enable_face_check: await isFaceCheckEnabled(app_id),
     },
   };

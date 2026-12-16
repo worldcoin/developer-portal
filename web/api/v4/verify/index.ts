@@ -6,6 +6,7 @@ import {
   RpRegistrationStatus,
 } from "@/api/helpers/rp-utils";
 import { validateRequestSchema } from "@/api/helpers/validate-request-schema";
+import { BOT_PREVENTION_ACTION_PATTERN } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -23,11 +24,33 @@ import { handleSessionProofVerification } from "./session-proof/handler";
 import { handleUniquenessProofVerification } from "./uniqueness-proof/handler";
 import { SandboxVerifyDiagnostics } from "./sandbox-diagnostics";
 
+const SELFIE_INTEGRITY_PARAM = "selfie_integrity";
+
+type SelfieIntegrity = "required" | "optional";
+
+/** Reads `selfie_integrity`; `null` means the value is invalid. */
+function parseSelfieIntegrity(values: string[]): SelfieIntegrity | null {
+  if (values.length === 0) {
+    return "required";
+  }
+  if (values.length > 1) {
+    return null;
+  }
+  return values[0] === "required" || values[0] === "optional"
+    ? values[0]
+    : null;
+}
+
 /**
  * POST /api/v4/verify/:id
  *
  * Verifies World ID 4.0 proofs. Supports both app_id and rp_id as the route parameter.
  * Only works for migrated apps (those with rp_registration).
+ *
+ * Query `selfie_integrity`: `required` (default) or `optional`. With `optional`,
+ * a Self Check 4.0 response is accepted without a World App integrity bundle,
+ * so its `sybil_score` is not attested. Bot Prevention actions always require
+ * a v2 integrity bundle for Self Check 4.0.
  */
 export async function POST(
   req: NextRequest,
@@ -49,6 +72,20 @@ async function verify(
 
   if (!routeId) {
     return errorRequiredAttribute("app_id", req);
+  }
+
+  const selfieIntegrity = parseSelfieIntegrity(
+    req.nextUrl.searchParams.getAll(SELFIE_INTEGRITY_PARAM),
+  );
+  if (!selfieIntegrity) {
+    return errorResponse({
+      statusCode: 400,
+      code: "invalid_request",
+      detail: `${SELFIE_INTEGRITY_PARAM} must be "required" or "optional".`,
+      attribute: SELFIE_INTEGRITY_PARAM,
+      req,
+      app_id: routeId,
+    });
   }
 
   let body;
@@ -203,7 +240,11 @@ async function verify(
         ? "staging"
         : parsedParams.environment;
 
+    const isBotPreventionAction = BOT_PREVENTION_ACTION_PATTERN.test(
+      parsedParams.action ?? "",
+    );
     const requiresSelfieCheckIntegrity =
+      (selfieIntegrity === "required" || isBotPreventionAction) &&
       parsedParams.protocol_version === "4.0" &&
       (parsedParams.responses as Array<{ issuer_schema_id?: unknown }>).some(
         (response) => Number(response.issuer_schema_id) === 11,

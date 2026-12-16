@@ -67,6 +67,7 @@ jest.mock(
               rating_sum: 10,
               rating_count: 3,
               deleted_at: null,
+              share_landing_page_url: "https://world.org/example",
             },
           },
         ],
@@ -133,6 +134,7 @@ describe("/api/public/app/[app_id]", () => {
           "This is an example app designed to showcase the capabilities of our platform.",
         avg_notification_open_rate: null,
         deleted_at: null,
+        share_landing_page_url: null,
         can_use_implicit_credentials: false,
         enable_face_check: false,
       },
@@ -210,6 +212,7 @@ describe("/api/public/app/[app_id]", () => {
               rating_sum: 10,
               rating_count: 3,
               deleted_at: null,
+              share_landing_page_url: "https://world.org/example",
             },
           },
         ],
@@ -272,6 +275,7 @@ describe("/api/public/app/[app_id]", () => {
           "This is an example app designed to showcase the capabilities of our platform.",
         avg_notification_open_rate: null,
         deleted_at: null,
+        share_landing_page_url: "https://world.org/example",
         can_use_implicit_credentials: false,
         enable_face_check: false,
       },
@@ -377,6 +381,7 @@ describe("/api/public/app/[app_id]", () => {
           "This is an example app designed to showcase the capabilities of our platform.",
         avg_notification_open_rate: null,
         deleted_at: null,
+        share_landing_page_url: null,
         can_use_implicit_credentials: false,
         enable_face_check: false,
       },
@@ -490,105 +495,67 @@ describe("/api/public/app/[app_id]", () => {
       expect(data.app_data.draft_id).toBe("2");
     });
 
-    test("should select reviewer approved metadata when no draft_id provided", async () => {
-      jest.mocked(getAppMetadataSdk).mockImplementation(() => ({
+    test("prefers verified metadata over a draft for an unlisted app", async () => {
+      const appId = "app_0123456789abcdef0123456789abcdef";
+      const landingPageUrl = "https://world.org/example";
+      const draftMetadata = {
+        id: "meta_0123456789abcdef0123456789abcdef",
+        name: "Draft App",
+        app_id: appId,
+        short_name: "example",
+        logo_img_url: "logo.png",
+        showcase_img_urls: [],
+        hero_image_url: "",
+        world_app_description: "An example integration.",
+        world_app_button_text: "Use Integration",
+        category: "Productivity",
+        description: "{}",
+        integration_url: "https://example.com/integration-unverified",
+        app_mode: "mini-app",
+        verification_status: "unverified",
+        is_reviewer_world_app_approved: false,
+        is_reviewer_app_store_approved: false,
+        app: {
+          rp_registration: [],
+          team: { name: "Example Team" },
+          rating_sum: 10,
+          rating_count: 3,
+          deleted_at: null,
+          share_landing_page_url: landingPageUrl,
+        },
+      };
+      const verifiedMetadata = {
+        ...draftMetadata,
+        id: "meta_abcdef0123456789abcdef0123456789",
+        name: "Example App",
+        integration_url: "https://example.com/integration",
+        verification_status: "verified",
+      };
+      jest.mocked(getAppMetadataSdk).mockReturnValueOnce({
         GetAppMetadata: jest.fn().mockResolvedValue({
-          app_metadata: [
-            {
-              id: "1",
-              name: "Example App",
-              app_id: "1",
-              short_name: "test",
-              logo_img_url: "logo.png",
-              showcase_img_urls: ["showcase1.png", "showcase2.png"],
-              hero_image_url: "",
-              world_app_description:
-                "This is an example app designed to showcase the capabilities of our platform.",
-              world_app_button_text: "Use Integration",
-              category: "Productivity",
-              description:
-                '{"description_overview":"fewf","description_how_it_works":"few","description_connect":"fewf"}',
-              integration_url: "https://example.com/integration",
-              app_website_url: "https://example.com",
-              source_code_url: "https://github.com/example/app",
-              whitelisted_addresses: ["0x1234", "0x5678"],
-              app_mode: "mini-app",
-              support_link: "takis@gmail.com",
-              supported_countries: ["us"],
-              associated_domains: ["https://world.org"],
-              contracts: ["0x0c892815f0B058E69987920A23FBb33c834289cf"],
-              permit2_tokens: ["0x0c892815f0B058E69987920A23FBb33c834289cf"],
-              supported_languages: ["en", "es"],
-              verification_status: "verified",
-              is_allowed_unlimited_notifications: false,
-              max_notifications_per_day: 10,
-              is_reviewer_world_app_approved: true,
-              app: {
-                team: {
-                  name: "Example Team",
-                },
-                rating_sum: 10,
-                rating_count: 3,
-              },
-            },
-            {
-              id: "2",
-              name: "Example App",
-              app_id: "1",
-              short_name: "test",
-              logo_img_url: "logo.png",
-              showcase_img_urls: ["showcase1.png", "showcase2.png"],
-              hero_image_url: "",
-              world_app_description:
-                "This is an example app designed to showcase the capabilities of our platform.",
-              world_app_button_text: "Use Integration",
-              category: "Productivity",
-              description:
-                '{"description_overview":"fewf","description_how_it_works":"few","description_connect":"fewf"}',
-              integration_url: "https://example.com/integration-unverified",
-              app_website_url: "https://example.com",
-              source_code_url: "https://github.com/example/app",
-              whitelisted_addresses: ["0x1234", "0x5678"],
-              app_mode: "mini-app",
-              support_link: "takis@gmail.com",
-              supported_countries: ["us"],
-              associated_domains: ["https://world.org"],
-              contracts: ["0x0c892815f0B058E69987920A23FBb33c834289cf"],
-              permit2_tokens: ["0x0c892815f0B058E69987920A23FBb33c834289cf"],
-              supported_languages: ["en", "es"],
-              is_reviewer_world_app_approved: false,
-              verification_status: "unverified",
-              is_allowed_unlimited_notifications: false,
-              max_notifications_per_day: 10,
-              app: {
-                team: {
-                  name: "Example Team",
-                },
-                rating_sum: 10,
-                rating_count: 3,
-              },
-            },
-          ],
+          app_metadata: [draftMetadata, verifiedMetadata],
         }),
-      }));
+      });
 
       const request = new NextRequest(
-        "https://cdn.test.com/api/public/app/test-app",
+        `https://cdn.test.com/api/public/app/${appId}`,
         {
-          headers: {
-            host: "cdn.test.com",
-          },
+          headers: { host: "cdn.test.com" },
         },
       );
       const response = await GET(request, {
-        params: Promise.resolve({ app_id: "test-app" }),
+        params: Promise.resolve({ app_id: appId }),
       });
+
+      expect(response.status).toBe(200);
       const data = await response.json();
-      expect(data.app_data.name).toBe("Example App");
-      expect(data.app_data.app_rating).toBe(3.33);
-      expect(data.app_data.integration_url).toBe(
-        "https://example.com/integration",
-      );
+      expect(data.app_data).toMatchObject({
+        name: "Example App",
+        app_rating: 3.33,
+        integration_url: "https://example.com/integration",
+        share_landing_page_url: landingPageUrl,
+        show_in_app_store: false,
+      });
       expect(data.app_data.draft_id).toBeUndefined();
     });
 

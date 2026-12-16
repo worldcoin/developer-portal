@@ -77,12 +77,15 @@ const v3Response = {
   proof: "0x03",
 };
 
-const createRequest = (body: Record<string, unknown>) =>
-  new NextRequest(new URL(`/api/v4/verify/${appId}`, "http://localhost:3000"), {
-    method: "POST",
-    body: JSON.stringify(body),
-    headers: { "content-type": "application/json" },
-  });
+const createRequest = (body: Record<string, unknown>, query = "") =>
+  new NextRequest(
+    new URL(`/api/v4/verify/${appId}${query}`, "http://localhost:3000"),
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" },
+    },
+  );
 // #endregion
 
 beforeEach(() => {
@@ -507,6 +510,171 @@ describe("/api/v4/verify [integrity bundle]", () => {
       mockHandleUniquenessProofVerification.mock.calls[0][3].responses[0]
         .nullifier,
     ).toBe(checkedNullifier);
+  });
+});
+// #endregion
+
+// #region Optional Self Check integrity
+describe("/api/v4/verify [selfie_integrity=optional]", () => {
+  const selfieRequest = (extra: Record<string, unknown> = {}) => ({
+    protocol_version: "4.0",
+    nonce: "1",
+    action: "verify",
+    responses: [selfieCheckV4Response],
+    ...extra,
+  });
+
+  it.each(["verify", "wid/waf/60/10/extra"])(
+    "verifies a Self Check 4.0 response without a bundle for %s",
+    async (action) => {
+      const res = await POST(
+        createRequest(selfieRequest({ action }), "?selfie_integrity=optional"),
+        { params: Promise.resolve({ app_id: appId }) },
+      );
+
+      expect(res.status).toBe(200);
+      expect(mockVerifyIntegrityBundle).not.toHaveBeenCalled();
+      expect(mockHandleUniquenessProofVerification).toHaveBeenCalledWith(
+        expect.anything(),
+        rpId,
+        appId,
+        expect.objectContaining({ action }),
+        expect.anything(),
+      );
+    },
+  );
+
+  it.each([
+    { action: "wid/waf/60/10", bundle: undefined },
+    { action: "wid/waf/60/10/2", bundle: integrityBundle },
+  ])(
+    "requires v2 integrity for Self Check on $action",
+    async ({ action, bundle }) => {
+      const res = await POST(
+        createRequest(
+          selfieRequest({ action, integrity_bundle: bundle }),
+          "?selfie_integrity=optional",
+        ),
+        { params: Promise.resolve({ app_id: appId }) },
+      );
+
+      expect(res.status).toBe(403);
+      await expect(res.json()).resolves.toMatchObject({
+        code: "integrity_verification_failed",
+        attribute: "integrity_bundle",
+      });
+      expect(mockVerifyIntegrityBundle).not.toHaveBeenCalled();
+      expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+    },
+  );
+
+  it("verifies Self Check on a Bot Prevention action with a v2 bundle", async () => {
+    const action = "wid/waf/60/10/2";
+    const bundle = { ...integrityBundle, version: 2 };
+    const res = await POST(
+      createRequest(
+        selfieRequest({ action, integrity_bundle: bundle }),
+        "?selfie_integrity=optional",
+      ),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockVerifyIntegrityBundle).toHaveBeenCalledWith(
+      expect.objectContaining({ integrityBundle: bundle }),
+    );
+    expect(mockHandleUniquenessProofVerification).toHaveBeenCalledWith(
+      expect.anything(),
+      rpId,
+      appId,
+      expect.objectContaining({ action }),
+      expect.anything(),
+    );
+  });
+
+  it("verifies a Bot Prevention action without a bundle for a non-Self Check proof", async () => {
+    const action = "wid/waf/60/10";
+    const res = await POST(
+      createRequest(
+        {
+          protocol_version: "4.0",
+          nonce: "1",
+          action,
+          responses: [v4Response],
+        },
+        "?selfie_integrity=optional",
+      ),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockVerifyIntegrityBundle).not.toHaveBeenCalled();
+    expect(mockHandleUniquenessProofVerification).toHaveBeenCalledWith(
+      expect.anything(),
+      rpId,
+      appId,
+      expect.objectContaining({ action }),
+      expect.anything(),
+    );
+  });
+
+  it("still rejects an integrity bundle that fails verification", async () => {
+    mockVerifyIntegrityBundle.mockResolvedValue({ success: false });
+
+    const res = await POST(
+      createRequest(
+        selfieRequest({ integrity_bundle: { ...integrityBundle, version: 2 } }),
+        "?selfie_integrity=optional",
+      ),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toMatchObject({
+      code: "integrity_verification_failed",
+      attribute: "integrity_bundle",
+    });
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
+  it("ignores selfie_integrity in the forwarded body", async () => {
+    const res = await POST(
+      createRequest(selfieRequest({ selfie_integrity: "optional" })),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(403);
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
+  it("keeps the requirement for selfie_integrity=required", async () => {
+    const res = await POST(
+      createRequest(selfieRequest(), "?selfie_integrity=required"),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(403);
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unknown value", "?selfie_integrity=skip"],
+    ["an empty value", "?selfie_integrity="],
+    [
+      "a repeated parameter",
+      "?selfie_integrity=optional&selfie_integrity=required",
+    ],
+  ])("rejects %s with 400", async (_label, query) => {
+    const res = await POST(createRequest(selfieRequest(), query), {
+      params: Promise.resolve({ app_id: appId }),
+    });
+
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      code: "invalid_request",
+      attribute: "selfie_integrity",
+    });
+    expect(mockResolveRpRegistration).not.toHaveBeenCalled();
   });
 });
 // #endregion

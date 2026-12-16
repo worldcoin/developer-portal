@@ -15,6 +15,7 @@ export type FetchAdminAppDetailsQuery = {
     id: string;
     name: string;
     team_id: string;
+    share_landing_page_url?: string | null;
     created_at: string;
     deleted_at?: string | null;
     team: {
@@ -91,6 +92,7 @@ export const FetchAdminAppDetailsDocument = gql`
       id
       name
       team_id
+      share_landing_page_url
       created_at
       deleted_at
       team {
