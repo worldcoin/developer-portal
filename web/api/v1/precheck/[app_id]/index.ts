@@ -272,7 +272,11 @@ export async function POST(
     actions: undefined,
     sign_in_with_world_id: action === "", // Deprecated, retained for v1 compatibility.
     is_sign_in: action === "",
-    action: { ...actionItem, nullifiers: undefined },
+    action: {
+      ...actionItem,
+      max_accounts_per_user: 1,
+      nullifiers: undefined,
+    },
     ...(nullifier
       ? {
           nullifier: {

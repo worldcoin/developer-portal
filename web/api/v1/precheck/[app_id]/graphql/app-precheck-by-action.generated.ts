@@ -42,7 +42,6 @@ export type AppPrecheckByActionQueryQuery = {
       action: string;
       description: string;
       max_verifications: number;
-      max_accounts_per_user: number;
       status: string;
       privacy_policy_uri?: string | null;
       terms_uri?: string | null;
@@ -101,7 +100,6 @@ export const AppPrecheckByActionQueryDocument = gql`
         action
         description
         max_verifications
-        max_accounts_per_user
         status
         privacy_policy_uri
         terms_uri
