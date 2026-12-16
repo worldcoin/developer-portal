@@ -12,7 +12,7 @@ import * as yup from "yup";
  */
 
 // Each one costs a ProveKit verification on the sequencer.
-const MAX_PROVEKIT_PROOFS = 5;
+const MAX_PROVEKIT_PROOFS = 3;
 
 // V3 response item schema
 const v3ResponseItemSchema = yup.object({

@@ -115,7 +115,6 @@ const expectMetric = (outcome: string, code: string) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  process.env.PROVEKIT_VERIFY_ENABLED = "true";
   FetchActionV4.mockResolvedValue({ action_v4: [] });
   CreateActionV4.mockResolvedValue({
     insert_action_v4_one: { id: "action_v4_test", action: "test-action" },
@@ -126,10 +125,6 @@ beforeEach(() => {
   });
   fetchMock.mockResolvedValue(sequencerResponse(200, { valid: true }));
   global.fetch = fetchMock as unknown as typeof fetch;
-});
-
-afterAll(() => {
-  delete process.env.PROVEKIT_VERIFY_ENABLED;
 });
 
 // #region Sequencer route selection
@@ -146,7 +141,7 @@ describe("v3 verification [ProveKit route selection]", () => {
     expect(ddTrace.dogstatsd.increment).not.toHaveBeenCalled();
   });
 
-  it("sends both proofs to the v4 sequencer route when the flag is on", async () => {
+  it("sends both proofs to the v4 sequencer route", async () => {
     const response = await verify();
 
     expect(response.status).toBe(200);
@@ -165,18 +160,6 @@ describe("v3 verification [ProveKit route selection]", () => {
     expect(body.root).toBe(semaphoreProofParamsMock.merkle_root);
     expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expectMetric("valid", "valid");
-  });
-
-  it("ignores provekit_proof and verifies Groth16 when the flag is off", async () => {
-    delete process.env.PROVEKIT_VERIFY_ENABLED;
-
-    const response = await verify();
-
-    expect(response.status).toBe(200);
-    const { url, body } = sentRequest();
-    expect(url).toBe(`${ORB_SEQUENCER}/v2/semaphore-proof/verify`);
-    expect(body).not.toHaveProperty("provekitProof");
-    expectMetric("skipped", "valid");
   });
 });
 // #endregion
@@ -253,7 +236,7 @@ describe("v3 verification [ProveKit sequencer outcomes]", () => {
     expectNoProofRecorded(body);
   });
 
-  it("maps a sequencer 503 overload to a retryable 503", async () => {
+  it("maps a sequencer 503 to a retryable 503", async () => {
     fetchMock.mockResolvedValue(
       sequencerResponse(503, {
         errorId: "overloaded",
@@ -265,9 +248,9 @@ describe("v3 verification [ProveKit sequencer outcomes]", () => {
 
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
-      results: [{ success: false, code: "sequencer_overloaded" }],
+      results: [{ success: false, code: "service_unavailable" }],
     });
-    expectMetric("server_error", "sequencer_overloaded");
+    expectMetric("server_error", "service_unavailable");
   });
 
   it("maps a sequencer unreduced_field_element 400 to a client error", async () => {

@@ -53,8 +53,9 @@ const KNOWN_ERROR_CODES_V2 = [
   },
   {
     errorId: "overloaded",
-    code: "sequencer_overloaded",
-    detail: "The verifier is overloaded. Please try again shortly.",
+    code: "service_unavailable",
+    detail:
+      "The verifier is temporarily unavailable. Please try again shortly.",
   },
 ];
 

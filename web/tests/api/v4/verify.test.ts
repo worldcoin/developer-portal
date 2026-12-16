@@ -883,13 +883,13 @@ describe("/api/v4/verify [provekit_proof validation]", () => {
     expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
   });
 
-  it("rejects more than five responses carrying a provekit_proof", async () => {
+  it("rejects more than three responses carrying a provekit_proof", async () => {
     const res = await POST(
       createRequest({
         protocol_version: "3.0",
         nonce: "1",
         action: "verify",
-        responses: Array.from({ length: 6 }, () => ({
+        responses: Array.from({ length: 4 }, () => ({
           ...v3Response,
           provekit_proof: "p",
         })),

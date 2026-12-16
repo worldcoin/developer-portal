@@ -17,11 +17,10 @@ export async function processUniquenessProofV3(
   isStaging: boolean,
 ): Promise<UniquenessResult[]> {
   const externalNullifier = generateExternalNullifier(appId, action).digest;
-  const provekitEnabled = process.env.PROVEKIT_VERIFY_ENABLED === "true";
 
   const results = await Promise.all(
     responses.map(async (item): Promise<UniquenessResult> => {
-      const provekitProof = provekitEnabled ? item.provekit_proof : undefined;
+      const provekitProof = item.provekit_proof;
       try {
         const { error, success } = await verifyProof(
           {
@@ -98,22 +97,19 @@ export async function processUniquenessProofV3(
 
   results.forEach((result, i) => {
     if (responses[i].provekit_proof !== undefined) {
-      recordProvekit(provekitEnabled, result);
+      recordProvekit(result);
     }
   });
 
   return results;
 }
 
-function recordProvekit(enabled: boolean, result: UniquenessResult): void {
-  let outcome = "skipped";
-  if (enabled) {
-    outcome = result.success
-      ? "valid"
-      : result.server_status
-        ? "server_error"
-        : "rejected";
-  }
+function recordProvekit(result: UniquenessResult): void {
+  const outcome = result.success
+    ? "valid"
+    : result.server_status
+      ? "server_error"
+      : "rejected";
   ddTrace.dogstatsd.increment("developer_portal.verify.provekit", 1, {
     outcome,
     code: result.code ?? "valid",
