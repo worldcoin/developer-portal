@@ -236,7 +236,7 @@ describe("v3 verification [ProveKit sequencer outcomes]", () => {
       code: "all_verifications_failed",
       results: [{ success: false, code: "prover_error" }],
     });
-    expect(body.results[0]).not.toHaveProperty("server_error");
+    expect(body.results[0]).not.toHaveProperty("server_status");
     expectMetric("server_error", "prover_error");
 
     const recorded = JSON.stringify([
@@ -246,6 +246,46 @@ describe("v3 verification [ProveKit sequencer outcomes]", () => {
       captureEvent.mock.calls,
     ]);
     expect(recorded).not.toContain(provekitProof);
+  });
+
+  it("maps a sequencer 503 overload to a retryable 503", async () => {
+    fetchMock.mockResolvedValue(
+      sequencerResponse(503, {
+        errorId: "overloaded",
+        errorMessage: "too many requests",
+      }),
+    );
+
+    const response = await verify();
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      results: [{ success: false, code: "sequencer_overloaded" }],
+    });
+    expectMetric("server_error", "sequencer_overloaded");
+  });
+
+  it("maps a sequencer unreduced_field_element 400 to a client error", async () => {
+    fetchMock.mockResolvedValue(
+      sequencerResponse(400, {
+        errorId: "unreduced_field_element",
+        errorMessage: "root is not an element of the BN254 scalar field",
+      }),
+    );
+
+    const response = await verify();
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      results: [
+        {
+          success: false,
+          code: "invalid_proof",
+          detail: "root is not an element of the BN254 scalar field",
+        },
+      ],
+    });
+    expectMetric("rejected", "invalid_proof");
   });
 
   it("maps a non-JSON sequencer 5xx to a server error", async () => {

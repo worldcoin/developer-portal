@@ -25,8 +25,8 @@ export interface UniquenessResult {
   code?: string;
   detail?: string;
   attribute?: string;
-  // The verifier failed rather than rejecting the proof; never sent to clients.
-  server_error?: boolean;
+  // HTTP status of a verifier failure (not a rejection); never sent to clients.
+  server_status?: number;
 }
 
 // Response types
@@ -138,7 +138,7 @@ export async function handleUniquenessProofVerification(
 
   // Find first successful result
   const responseResults = verificationResults.map(
-    ({ nullifier, server_error: _serverError, ...result }) => ({
+    ({ nullifier, server_status: _serverStatus, ...result }) => ({
       ...result,
       ...(nullifier ? { nullifier: nullifier.toHex() } : {}),
     }),
@@ -148,7 +148,9 @@ export async function handleUniquenessProofVerification(
 
   // If no successful verifications, return 400 (500 if a verifier failed) with all results
   if (!anySuccess) {
-    const hasServerError = verificationResults.some((r) => r.server_error);
+    const serverStatus = verificationResults.find(
+      (r) => r.server_status,
+    )?.server_status;
     const firstEnvironmentMismatch = verificationResults.find(
       (result) => result.code === "environment_mismatch",
     );
@@ -182,7 +184,7 @@ export async function handleUniquenessProofVerification(
           : "All proof verifications failed.",
         results: responseResults,
       },
-      { status: hasServerError ? 500 : 400 },
+      { status: serverStatus ?? 400 },
     );
   }
 

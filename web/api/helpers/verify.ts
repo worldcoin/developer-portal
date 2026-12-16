@@ -51,6 +51,11 @@ const KNOWN_ERROR_CODES_V2 = [
     detail:
       "The verifier does not support this ProveKit proof. Please try again later.",
   },
+  {
+    errorId: "overloaded",
+    code: "sequencer_overloaded",
+    detail: "The verifier is overloaded. Please try again shortly.",
+  },
 ];
 
 export interface IInputParams {
@@ -494,7 +499,7 @@ export const verifyProof = async (
           code:
             knownError?.code ||
             (isServerError ? "internal_error" : "invalid_proof"),
-          statusCode: isServerError ? 500 : 400,
+          statusCode: isServerError ? response.status : 400,
           attribute: null,
         },
       };

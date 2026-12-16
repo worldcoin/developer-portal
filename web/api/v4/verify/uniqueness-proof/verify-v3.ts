@@ -50,9 +50,9 @@ export async function processUniquenessProofV3(
             detail:
               error?.message || "There was an error verifying this proof.",
             attribute: error?.attribute || undefined,
-            server_error:
+            server_status:
               provekitProof !== undefined && (error?.statusCode ?? 400) >= 500
-                ? true
+                ? error?.statusCode
                 : undefined,
           };
         }
@@ -81,7 +81,7 @@ export async function processUniquenessProofV3(
           code,
           detail: errorMessage,
           attribute: undefined,
-          server_error: provekitProof !== undefined ? true : undefined,
+          server_status: provekitProof !== undefined ? 500 : undefined,
         };
       }
     }),
@@ -101,7 +101,7 @@ function recordProvekit(enabled: boolean, result: UniquenessResult): void {
   if (enabled) {
     outcome = result.success
       ? "valid"
-      : result.server_error
+      : result.server_status
         ? "server_error"
         : "rejected";
   }
