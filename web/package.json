@@ -30,7 +30,7 @@
     "@worldcoin/idkit": "^4.2.0",
     "@worldcoin/idkit-server": "^1.2.0",
     "auth0": "4.37.2",
-    "aws-sigv4-fetch": "^4.0.1",
+    "aws-sigv4-fetch": "^5.0.2",
     "cbor-x": "1.6.0",
     "chart.js": "^4.4.3",
     "class-variance-authority": "^0.7.1",
