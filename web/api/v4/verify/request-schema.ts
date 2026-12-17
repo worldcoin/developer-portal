@@ -11,6 +11,9 @@ import * as yup from "yup";
  * V4 proofs include: identifier, issuer_schema_id, compressed_proof, nullifier, etc.
  */
 
+// Each one costs a ProveKit verification on the sequencer.
+const MAX_PROVEKIT_PROOFS = 3;
+
 // V3 response item schema
 const v3ResponseItemSchema = yup.object({
   // Identifier uses VerificationLevel values (legacy term for credential type: "orb", "device", "face")
@@ -27,6 +30,15 @@ const v3ResponseItemSchema = yup.object({
   merkle_root: yup.string().strict().required("merkle_root is required for v3"),
   nullifier: nullifierSchema.required("nullifier is required for v3"),
   proof: yup.string().strict().required("proof is required for v3"),
+  provekit_proof: yup
+    .string()
+    .strict()
+    .typeError("provekit_proof must be a string")
+    // Printable ASCII only, so the length below is also the byte size.
+    .matches(/^[\x21-\x7e]*$/, "provekit_proof must be printable ASCII")
+    .min(1, "provekit_proof must not be empty")
+    .max(1024 * 1024, "provekit_proof must be at most 1 MiB")
+    .optional(),
   max_age: yup
     .number()
     .integer()
@@ -310,6 +322,16 @@ export const schema = yup
         });
       }
 
+      const provekitCount = responses.filter(
+        (item) => (item as { provekit_proof?: unknown })?.provekit_proof,
+      ).length;
+      if (provekitCount > MAX_PROVEKIT_PROOFS) {
+        return this.createError({
+          path: "responses",
+          message: `At most ${MAX_PROVEKIT_PROOFS} responses may carry a provekit_proof`,
+        });
+      }
+
       for (let i = 0; i < responses.length; i++) {
         try {
           // Persist per-item defaults/transforms (e.g. signal_hash default)
@@ -376,6 +398,7 @@ export interface UniquenessProofResponseV3 {
   merkle_root: string;
   nullifier: Nullifier;
   proof: string;
+  provekit_proof?: string;
   max_age?: number;
 }
 

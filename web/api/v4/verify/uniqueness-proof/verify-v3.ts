@@ -2,6 +2,7 @@ import { verifyProof } from "@/api/helpers/verify";
 import { generateExternalNullifier } from "@/lib/hashing";
 import { LegacyVerificationLevel } from "@/lib/idkit";
 import { logger } from "@/lib/logger";
+import ddTrace from "dd-trace";
 import { UniquenessProofResponseV3 } from "../request-schema";
 import { UniquenessResult } from "./handler";
 
@@ -19,11 +20,13 @@ export async function processUniquenessProofV3(
 
   const results = await Promise.all(
     responses.map(async (item): Promise<UniquenessResult> => {
+      const provekitProof = item.provekit_proof;
       try {
         const { error, success } = await verifyProof(
           {
             signal_hash: item.signal_hash,
             proof: item.proof,
+            provekit_proof: provekitProof,
             merkle_root: item.merkle_root,
             nullifier_hash: item.nullifier,
             external_nullifier: externalNullifier,
@@ -38,6 +41,18 @@ export async function processUniquenessProofV3(
         );
 
         if (error || !success) {
+          const serverStatus =
+            provekitProof !== undefined && (error?.statusCode ?? 400) >= 500
+              ? error?.statusCode
+              : undefined;
+          if (serverStatus) {
+            logger.error("Sequencer failed to verify ProveKit proof", {
+              appId,
+              identifier: item.identifier,
+              upstream_status: serverStatus,
+              code: error?.code,
+            });
+          }
           return {
             identifier: item.identifier,
             success: false,
@@ -46,6 +61,7 @@ export async function processUniquenessProofV3(
             detail:
               error?.message || "There was an error verifying this proof.",
             attribute: error?.attribute || undefined,
+            server_status: serverStatus,
           };
         }
 
@@ -56,21 +72,46 @@ export async function processUniquenessProofV3(
         };
       } catch (e: unknown) {
         const errorMessage = e instanceof Error ? e.message : String(e);
+        const code =
+          e instanceof Error && e.name === "TimeoutError"
+            ? "sequencer_timeout"
+            : "verification_error";
         logger.error("Error verifying v3 proof", {
           error: errorMessage,
           appId,
           identifier: item.identifier,
+          code,
+          provekit: provekitProof !== undefined,
         });
         return {
           identifier: item.identifier,
           success: false,
-          code: "verification_error",
+          code,
           detail: errorMessage,
           attribute: undefined,
+          server_status: provekitProof !== undefined ? 500 : undefined,
         };
       }
     }),
   );
 
+  results.forEach((result, i) => {
+    if (responses[i].provekit_proof !== undefined) {
+      recordProvekit(result);
+    }
+  });
+
   return results;
+}
+
+function recordProvekit(result: UniquenessResult): void {
+  const outcome = result.success
+    ? "valid"
+    : result.server_status
+      ? "server_error"
+      : "rejected";
+  ddTrace.dogstatsd.increment("developer_portal.verify.provekit", 1, {
+    outcome,
+    code: result.code ?? "valid",
+  });
 }

@@ -9,6 +9,7 @@ import * as yup from "yup";
 
 // Default maximum root age in seconds (7 days)
 const DEFAULT_MAX_ROOT_AGE = 60 * 60 * 24 * 7;
+const PROVEKIT_VERIFY_TIMEOUT_MS = 10_000;
 
 // Define the nested proof format type
 type NestedProof = [
@@ -44,6 +45,18 @@ const KNOWN_ERROR_CODES_V2 = [
     detail:
       "The prover encountered an error while verifying the proof. Please try again.",
   },
+  {
+    errorId: "unsupported_tree_depth",
+    code: "unsupported_tree_depth",
+    detail:
+      "The verifier does not support this ProveKit proof. Please try again later.",
+  },
+  {
+    errorId: "overloaded",
+    code: "service_unavailable",
+    detail:
+      "The verifier is temporarily unavailable. Please try again shortly.",
+  },
 ];
 
 export interface IInputParams {
@@ -52,6 +65,8 @@ export interface IInputParams {
   nullifier_hash: Nullifier;
   external_nullifier: string;
   proof: string;
+  // Sent to the sequencer's v4 route, which verifies it alongside `proof`.
+  provekit_proof?: string;
 }
 
 export interface IVerifyParams {
@@ -370,32 +385,61 @@ export const verifyProof = async (
   }
 
   const { params: parsedParams } = parsed;
+  const provekitProof = proofParams.provekit_proof;
+  const route =
+    provekitProof === undefined
+      ? "v2/semaphore-proof/verify"
+      : "v4/semaphore-proof/verify";
+  const signal =
+    provekitProof === undefined
+      ? undefined
+      : AbortSignal.timeout(PROVEKIT_VERIFY_TIMEOUT_MS);
 
-  // Query the signup sequencer to verify the proof (V2 API)
-  const body = JSON.stringify({
+  const groth16Request = {
     root: parsedParams.merkle_root,
     nullifierHash: toBeHex(parsedParams.nullifier_hash.toBigInt()),
     externalNullifierHash: parsedParams.external_nullifier,
     signalHash: parsedParams.signal_hash,
     proof: parsedParams.proof,
     maxRootAgeSeconds: verifyParams.max_age ?? DEFAULT_MAX_ROOT_AGE,
-  });
+  };
+  const groth16Body = JSON.stringify(groth16Request);
+  const body =
+    provekitProof === undefined
+      ? groth16Body
+      : JSON.stringify({ ...groth16Request, provekitProof });
 
   const sequencerUrl =
     sequencerMapping[verifyParams.verification_level]?.[
       verifyParams.is_staging.toString()
     ];
 
-  // V2 API endpoint
-  const response = await fetch(`${sequencerUrl}/v2/semaphore-proof/verify`, {
+  const response = await fetch(`${sequencerUrl}/${route}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body,
+    signal,
   });
 
   if (!response.ok) {
+    // The v4 route's 422 comes from body deserialization and has no JSON error body.
+    if (provekitProof !== undefined && response.status === 422) {
+      // Also what a portal/sequencer contract drift looks like, so keep it visible.
+      logger.warn("Sequencer rejected the ProveKit request body", {
+        upstream_status: response.status,
+        verification_level: verifyParams.verification_level,
+      });
+      return {
+        error: {
+          message: "The provided ProveKit proof is improperly formatted.",
+          code: "invalid_provekit_proof",
+          statusCode: 400,
+          attribute: "provekit_proof",
+        },
+      };
+    }
     try {
       // V2 API returns JSON error responses
       const errorResponse = await response.json();
@@ -413,6 +457,7 @@ export const verifyProof = async (
             (!verifyParams.is_staging).toString()
           ];
 
+        // Groth16 alone tells which environment the root belongs to.
         try {
           const oppositeResponse = await fetch(
             `${oppositeSequencerUrl}/v2/semaphore-proof/verify`,
@@ -421,7 +466,8 @@ export const verifyProof = async (
               headers: {
                 "Content-Type": "application/json",
               },
-              body,
+              body: groth16Body,
+              signal,
             },
           );
 
@@ -453,14 +499,18 @@ export const verifyProof = async (
       const knownError = KNOWN_ERROR_CODES_V2.find(
         ({ errorId }) => errorId === errorResponse.errorId,
       );
+      const isServerError =
+        provekitProof !== undefined && response.status >= 500;
       return {
         error: {
           message:
             knownError?.detail ||
             errorResponse.errorMessage ||
             `We couldn't verify the provided proof (error code ${errorResponse.errorId}).`,
-          code: knownError?.code || "invalid_proof",
-          statusCode: 400,
+          code:
+            knownError?.code ||
+            (isServerError ? "internal_error" : "invalid_proof"),
+          statusCode: isServerError ? response.status : 400,
           attribute: null,
         },
       };

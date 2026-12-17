@@ -833,3 +833,76 @@ describe("/api/v4/verify [min_protocol_version]", () => {
   });
 });
 // #endregion
+
+// #region ProveKit proof validation
+describe("/api/v4/verify [provekit_proof validation]", () => {
+  const verifyWith = (provekit_proof: unknown) =>
+    POST(
+      createRequest({
+        protocol_version: "3.0",
+        nonce: "1",
+        action: "verify",
+        responses: [{ ...v3Response, provekit_proof }],
+      }),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+  it("passes a bounded string through to verification", async () => {
+    const provekitProof = "a".repeat(1024 * 1024);
+
+    const res = await verifyWith(provekitProof);
+
+    expect(res.status).toBe(200);
+    expect(mockHandleUniquenessProofVerification).toHaveBeenCalledWith(
+      expect.anything(),
+      rpId,
+      appId,
+      expect.objectContaining({
+        responses: [expect.objectContaining({ provekit_proof: provekitProof })],
+      }),
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    ["a non-string", { narg_string: "AQID" }],
+    ["an empty string", ""],
+    ["an over-limit string", "a".repeat(1024 * 1024 + 1)],
+    ["a non-ASCII string", "€".repeat(10)],
+  ])("rejects %s with a 400", async (_name, provekitProof) => {
+    const res = await verifyWith(provekitProof);
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body).toMatchObject({
+      code: "validation_error",
+      attribute: "responses[0]",
+    });
+    expect(body.detail).toContain("provekit_proof");
+    expect(body.detail.length).toBeLessThan(200);
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+
+  it("rejects more than three responses carrying a provekit_proof", async () => {
+    const res = await POST(
+      createRequest({
+        protocol_version: "3.0",
+        nonce: "1",
+        action: "verify",
+        responses: Array.from({ length: 4 }, () => ({
+          ...v3Response,
+          provekit_proof: "p",
+        })),
+      }),
+      { params: Promise.resolve({ app_id: appId }) },
+    );
+
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toMatchObject({
+      code: "validation_error",
+      attribute: "responses",
+    });
+    expect(mockHandleUniquenessProofVerification).not.toHaveBeenCalled();
+  });
+});
+// #endregion
