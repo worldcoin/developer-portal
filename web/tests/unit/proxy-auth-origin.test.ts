@@ -231,6 +231,67 @@ describe("proxy [protected route role restrictions]", () => {
 });
 // #endregion
 
+// #region dashboard API writes
+describe("proxy [dashboard API writes]", () => {
+  beforeEach(() => {
+    process.env.INTERNAL_DASHBOARD_HOST = DASHBOARD_HOST;
+    hasAdminAuthenticationEvidence.mockReturnValue(true);
+  });
+
+  const write = (headers: Record<string, string>, method = "POST") =>
+    proxy(
+      new NextRequest(`${CANONICAL}/api/admin/example`, {
+        method,
+        headers: {
+          "x-forwarded-host": DASHBOARD_HOST,
+          "content-type": "application/json",
+          ...headers,
+        },
+      }),
+    );
+
+  it.each(["cross-site", "same-site", "none"])(
+    "rejects %s writes",
+    async (site) => {
+      const res = await write({
+        "sec-fetch-site": site,
+        "content-type": "text/plain",
+      });
+      expect(res.status).toBe(403);
+    },
+  );
+
+  it("only accepts the dashboard origin when fetch metadata is missing", async () => {
+    expect((await write({})).status).toBe(403);
+    expect((await write({ origin: CANONICAL })).status).toBe(403);
+    expect((await write({ origin: `https://${DASHBOARD_HOST}` })).status).toBe(
+      200,
+    );
+  });
+
+  it("requires JSON for same-origin submissions and accepts media type parameters", async () => {
+    const headers = { "sec-fetch-site": "same-origin" };
+    expect(
+      (await write({ ...headers, "content-type": "text/plain" })).status,
+    ).toBe(415);
+    expect(
+      (
+        await write(
+          { ...headers, "content-type": "application/json; charset=utf-8" },
+          "PUT",
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it("checks the origin even for methods without a JSON body", async () => {
+    expect(
+      (await write({ "sec-fetch-site": "cross-site" }, "DELETE")).status,
+    ).toBe(403);
+  });
+});
+// #endregion
+
 // #region admin pages security headers
 describe("proxy [admin pages]", () => {
   it("sets CSP and permissions headers without invoking Auth0", async () => {
