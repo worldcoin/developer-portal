@@ -80,6 +80,8 @@ const makeDbRecord = (
     updated_at: string;
     operation_hash: string | null;
     mode: string;
+    initial_manager_address: string | null;
+    initial_signer_address: string | null;
     signer_address: string | null;
     manager_kms_key_id: string | null;
     staging_status: string | null;
@@ -412,39 +414,59 @@ describe("/api/v4/rp-status [production ownership verification]", () => {
     expect(UpdateRpStatus).not.toHaveBeenCalled();
   });
 
-  it("promotes a self-managed RP to registered for any on-chain owner (no expected signer to check)", async () => {
-    // Self-managed RPs have no Portal-stored signer to compare against — the
-    // developer owns both on-chain roles — so the on-chain reading stays
-    // authoritative and a completed on-chain registration flips it to registered.
+  it.each([
+    ["legacy pending registration", null, null, true],
+    ["unapproved manager", "0xOtherManager", portalSigner, true],
+    ["unapproved signer", portalManager, "0xOtherSigner", true],
+    ["inactive foreign registration", "0xOtherManager", portalSigner, false],
+  ] as const)(
+    "keeps a self-managed RP pending for %s",
+    async (_, manager, signer, active) => {
+      GetRpRegistration.mockResolvedValue({
+        rp_registration_by_pk: makeDbRecord({
+          mode: "self_managed",
+          initial_manager_address: manager,
+          initial_signer_address: signer,
+          manager_kms_key_id: null,
+        }),
+      });
+      getRpFromContractMock.mockResolvedValue({
+        initialized: true,
+        active,
+        manager: portalManager,
+        signer: portalSigner,
+      });
+      const res = await GET(createRequest(), ctx);
+      expect(await res.json()).toMatchObject({
+        production_status: "pending",
+        staging_status: null,
+      });
+      expect(UpdateRpStatus).not.toHaveBeenCalled();
+      expect(UpdateStagingStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  it("follows authorized on-chain changes after first adoption", async () => {
     GetRpRegistration.mockResolvedValue({
       rp_registration_by_pk: makeDbRecord({
-        status: "pending",
+        status: "deactivated",
         mode: "self_managed",
-        signer_address: null,
+        initial_manager_address: "0xPriorManager",
+        initial_signer_address: "0xPriorSigner",
         manager_kms_key_id: null,
-        created_at: new Date().toISOString(),
       }),
     });
-
     getRpFromContractMock.mockResolvedValue({
       initialized: true,
       active: true,
-      manager: "0xDeveloperOwnedManager",
-      signer: "0xDeveloperOwnedSigner",
+      manager: portalManager,
+      signer: portalSigner,
     });
-
-    UpdateRpStatus.mockResolvedValue({
-      update_rp_registration_by_pk: { rp_id: rpId },
-    });
-
     const res = await GET(createRequest(), ctx);
-    expect(res.status).toBe(200);
-
-    const body = await res.json();
-    expect(body.production_status).toBe("registered");
+    expect((await res.json()).production_status).toBe("registered");
     expect(UpdateRpStatus).toHaveBeenCalledWith({
       rp_id: rpId,
-      status: RpRegistrationStatus.Registered,
+      status: "registered",
     });
   });
 
@@ -529,17 +551,13 @@ describe("/api/v4/rp-status [production ownership verification]", () => {
     expect(UpdateRpStatus).not.toHaveBeenCalled();
   });
 
-  it("promotes a self-managed RP whose row still carries a signer address", async () => {
-    // The self-managed case is keyed off `mode`, not off an absent
-    // signer_address. Those coincide today, but if a self-managed row ever
-    // records the developer's on-chain signer, inferring the mode from the
-    // missing signer would leave every such row polling `pending` forever
-    // because there is no Portal manager key to compare against.
+  it("accepts a self-managed registration matching both approved addresses", async () => {
     GetRpRegistration.mockResolvedValue({
       rp_registration_by_pk: makeDbRecord({
         status: "pending",
         mode: "self_managed",
-        signer_address: "0xDeveloperOwnedSigner",
+        initial_manager_address: "0xdeveloperownedmanager",
+        initial_signer_address: "0xDeveloperOwnedSigner",
         manager_kms_key_id: null,
         created_at: new Date().toISOString(),
       }),
@@ -920,37 +938,26 @@ describe("/api/v4/rp-status [staging DB sync]", () => {
     expect(UpdateStagingStatus).not.toHaveBeenCalled();
   });
 
-  it("falls back to on-chain status for self-managed RPs (no DB signer to compare)", async () => {
-    // Self-managed RP with a stale DB staging_status from a prior managed
-    // session. We have no expected signer to compare against, so on-chain
-    // "registered" should be authoritative — otherwise the stale status
-    // would stick forever.
+  it("does not use production ownership to authorize a new staging registration", async () => {
     GetRpRegistration.mockResolvedValue({
       rp_registration_by_pk: makeDbRecord({
         status: "registered",
         mode: "self_managed",
-        signer_address: null,
+        initial_manager_address: portalManager,
+        initial_signer_address: portalSigner,
+        manager_kms_key_id: null,
         staging_status: "failed",
-        created_at: new Date().toISOString(),
       }),
     });
-
     getRpFromContractMock.mockResolvedValue({
       initialized: true,
       active: true,
       manager: portalManager,
-      signer: "0xanySigner",
+      signer: "0xOtherSigner",
     });
-
     const res = await GET(createRequest(), ctx);
-    expect(res.status).toBe(200);
-
-    const body = await res.json();
-    expect(body.staging_status).toBe("registered");
-    expect(UpdateStagingStatus).toHaveBeenCalledWith({
-      rp_id: rpId,
-      staging_status: RpRegistrationStatus.Registered,
-    });
+    expect((await res.json()).staging_status).toBe("failed");
+    expect(UpdateStagingStatus).not.toHaveBeenCalled();
   });
 
   it("reports no staging status rather than a foreign staging registration", async () => {

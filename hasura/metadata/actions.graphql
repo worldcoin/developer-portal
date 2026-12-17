@@ -70,6 +70,7 @@ type Mutation {
   register_rp(
     app_id: String!
     mode: String
+    manager_address: String
     signer_address: String
   ): RegisterRpOutput
 }

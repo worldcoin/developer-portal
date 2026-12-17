@@ -82,6 +82,8 @@ export type McpAppContextQuery = {
       rp_id: string;
       mode: unknown;
       status: unknown;
+      initial_manager_address?: string | null;
+      initial_signer_address?: string | null;
       signer_address?: string | null;
       manager_kms_key_id?: string | null;
       updated_at: string;
@@ -181,6 +183,8 @@ export const McpAppContextDocument = gql`
         rp_id
         mode
         status
+        initial_manager_address
+        initial_signer_address
         signer_address
         manager_kms_key_id
         updated_at

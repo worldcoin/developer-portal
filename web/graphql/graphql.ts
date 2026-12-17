@@ -7037,7 +7037,7 @@ export type Mutation_Root = {
   invite_team_members?: Maybe<InviteTeamMembersOutput>;
   /** execute VOLATILE function "merge_world_id_accounts" which returns "user" */
   merge_world_id_accounts: Array<User>;
-  /** Register an RP (Relying Party) for an app with managed mode */
+  /** Register an RP for an app. Self-managed registrations require manager_address and signer_address. */
   register_rp?: Maybe<RegisterRpOutput>;
   /** Reset the given API key for the developer portal */
   reset_api_key?: Maybe<ResetApiOutput>;
@@ -8014,6 +8014,7 @@ export type Mutation_RootMerge_World_Id_AccountsArgs = {
 /** mutation root */
 export type Mutation_RootRegister_RpArgs = {
   app_id: Scalars["String"]["input"];
+  manager_address?: InputMaybe<Scalars["String"]["input"]>;
   mode?: InputMaybe<Scalars["String"]["input"]>;
   signer_address?: InputMaybe<Scalars["String"]["input"]>;
 };
@@ -11735,6 +11736,8 @@ export type Rp_Registration = {
   app: App;
   app_id: Scalars["String"]["output"];
   created_at: Scalars["timestamptz"]["output"];
+  initial_manager_address?: Maybe<Scalars["String"]["output"]>;
+  initial_signer_address?: Maybe<Scalars["String"]["output"]>;
   is_unique_manager_key: Scalars["Boolean"]["output"];
   manager_kms_key_id?: Maybe<Scalars["String"]["output"]>;
   mode: Scalars["rp_registration_mode"]["output"];
@@ -11837,6 +11840,8 @@ export type Rp_Registration_Bool_Exp = {
   app?: InputMaybe<App_Bool_Exp>;
   app_id?: InputMaybe<String_Comparison_Exp>;
   created_at?: InputMaybe<Timestamptz_Comparison_Exp>;
+  initial_manager_address?: InputMaybe<String_Comparison_Exp>;
+  initial_signer_address?: InputMaybe<String_Comparison_Exp>;
   is_unique_manager_key?: InputMaybe<Boolean_Comparison_Exp>;
   manager_kms_key_id?: InputMaybe<String_Comparison_Exp>;
   mode?: InputMaybe<Rp_Registration_Mode_Comparison_Exp>;
@@ -11863,6 +11868,8 @@ export type Rp_Registration_Insert_Input = {
   app?: InputMaybe<App_Obj_Rel_Insert_Input>;
   app_id?: InputMaybe<Scalars["String"]["input"]>;
   created_at?: InputMaybe<Scalars["timestamptz"]["input"]>;
+  initial_manager_address?: InputMaybe<Scalars["String"]["input"]>;
+  initial_signer_address?: InputMaybe<Scalars["String"]["input"]>;
   is_unique_manager_key?: InputMaybe<Scalars["Boolean"]["input"]>;
   manager_kms_key_id?: InputMaybe<Scalars["String"]["input"]>;
   mode?: InputMaybe<Scalars["rp_registration_mode"]["input"]>;
@@ -11880,6 +11887,8 @@ export type Rp_Registration_Max_Fields = {
   __typename?: "rp_registration_max_fields";
   app_id?: Maybe<Scalars["String"]["output"]>;
   created_at?: Maybe<Scalars["timestamptz"]["output"]>;
+  initial_manager_address?: Maybe<Scalars["String"]["output"]>;
+  initial_signer_address?: Maybe<Scalars["String"]["output"]>;
   manager_kms_key_id?: Maybe<Scalars["String"]["output"]>;
   mode?: Maybe<Scalars["rp_registration_mode"]["output"]>;
   operation_hash?: Maybe<Scalars["String"]["output"]>;
@@ -11895,6 +11904,8 @@ export type Rp_Registration_Max_Fields = {
 export type Rp_Registration_Max_Order_By = {
   app_id?: InputMaybe<Order_By>;
   created_at?: InputMaybe<Order_By>;
+  initial_manager_address?: InputMaybe<Order_By>;
+  initial_signer_address?: InputMaybe<Order_By>;
   manager_kms_key_id?: InputMaybe<Order_By>;
   mode?: InputMaybe<Order_By>;
   operation_hash?: InputMaybe<Order_By>;
@@ -11911,6 +11922,8 @@ export type Rp_Registration_Min_Fields = {
   __typename?: "rp_registration_min_fields";
   app_id?: Maybe<Scalars["String"]["output"]>;
   created_at?: Maybe<Scalars["timestamptz"]["output"]>;
+  initial_manager_address?: Maybe<Scalars["String"]["output"]>;
+  initial_signer_address?: Maybe<Scalars["String"]["output"]>;
   manager_kms_key_id?: Maybe<Scalars["String"]["output"]>;
   mode?: Maybe<Scalars["rp_registration_mode"]["output"]>;
   operation_hash?: Maybe<Scalars["String"]["output"]>;
@@ -11926,6 +11939,8 @@ export type Rp_Registration_Min_Fields = {
 export type Rp_Registration_Min_Order_By = {
   app_id?: InputMaybe<Order_By>;
   created_at?: InputMaybe<Order_By>;
+  initial_manager_address?: InputMaybe<Order_By>;
+  initial_signer_address?: InputMaybe<Order_By>;
   manager_kms_key_id?: InputMaybe<Order_By>;
   mode?: InputMaybe<Order_By>;
   operation_hash?: InputMaybe<Order_By>;
@@ -11979,6 +11994,8 @@ export type Rp_Registration_Order_By = {
   app?: InputMaybe<App_Order_By>;
   app_id?: InputMaybe<Order_By>;
   created_at?: InputMaybe<Order_By>;
+  initial_manager_address?: InputMaybe<Order_By>;
+  initial_signer_address?: InputMaybe<Order_By>;
   is_unique_manager_key?: InputMaybe<Order_By>;
   manager_kms_key_id?: InputMaybe<Order_By>;
   mode?: InputMaybe<Order_By>;
@@ -12002,6 +12019,10 @@ export enum Rp_Registration_Select_Column {
   AppId = "app_id",
   /** column name */
   CreatedAt = "created_at",
+  /** column name */
+  InitialManagerAddress = "initial_manager_address",
+  /** column name */
+  InitialSignerAddress = "initial_signer_address",
   /** column name */
   IsUniqueManagerKey = "is_unique_manager_key",
   /** column name */
@@ -12040,6 +12061,8 @@ export enum Rp_Registration_Select_Column_Rp_Registration_Aggregate_Bool_Exp_Boo
 export type Rp_Registration_Set_Input = {
   app_id?: InputMaybe<Scalars["String"]["input"]>;
   created_at?: InputMaybe<Scalars["timestamptz"]["input"]>;
+  initial_manager_address?: InputMaybe<Scalars["String"]["input"]>;
+  initial_signer_address?: InputMaybe<Scalars["String"]["input"]>;
   is_unique_manager_key?: InputMaybe<Scalars["Boolean"]["input"]>;
   manager_kms_key_id?: InputMaybe<Scalars["String"]["input"]>;
   mode?: InputMaybe<Scalars["rp_registration_mode"]["input"]>;
@@ -12077,6 +12100,8 @@ export type Rp_Registration_Stream_Cursor_Input = {
 export type Rp_Registration_Stream_Cursor_Value_Input = {
   app_id?: InputMaybe<Scalars["String"]["input"]>;
   created_at?: InputMaybe<Scalars["timestamptz"]["input"]>;
+  initial_manager_address?: InputMaybe<Scalars["String"]["input"]>;
+  initial_signer_address?: InputMaybe<Scalars["String"]["input"]>;
   is_unique_manager_key?: InputMaybe<Scalars["Boolean"]["input"]>;
   manager_kms_key_id?: InputMaybe<Scalars["String"]["input"]>;
   mode?: InputMaybe<Scalars["rp_registration_mode"]["input"]>;
@@ -12095,6 +12120,10 @@ export enum Rp_Registration_Update_Column {
   AppId = "app_id",
   /** column name */
   CreatedAt = "created_at",
+  /** column name */
+  InitialManagerAddress = "initial_manager_address",
+  /** column name */
+  InitialSignerAddress = "initial_signer_address",
   /** column name */
   IsUniqueManagerKey = "is_unique_manager_key",
   /** column name */

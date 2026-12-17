@@ -22,6 +22,8 @@ insert_permissions:
         - app_id
         - mode
         - signer_address
+        - initial_manager_address
+        - initial_signer_address
         - manager_kms_key_id
         - status
         - operation_hash
@@ -53,6 +55,8 @@ select_permissions:
         - app_id
         - mode
         - signer_address
+        - initial_manager_address
+        - initial_signer_address
         - manager_kms_key_id
         - is_unique_manager_key
         - status
@@ -74,6 +78,18 @@ select_permissions:
         - staging_status
         - staging_operation_hash
       filter:
+        _or:
+          - mode:
+              _eq: managed
+          - status:
+              _in: [registered, deactivated]
+          - app:
+              team:
+                memberships:
+                  user_id:
+                    _eq: X-Hasura-User-Id
+                  role:
+                    _in: [OWNER, ADMIN]
         app:
           _and:
             - deleted_at:
@@ -88,6 +104,8 @@ update_permissions:
       columns:
         - mode
         - signer_address
+        - initial_manager_address
+        - initial_signer_address
         - manager_kms_key_id
         - is_unique_manager_key
         - status

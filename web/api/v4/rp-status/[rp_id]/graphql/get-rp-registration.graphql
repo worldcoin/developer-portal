@@ -4,6 +4,8 @@ query GetRpRegistration($rp_id: String!) {
     app_id
     status
     mode
+    initial_manager_address
+    initial_signer_address
     signer_address
     manager_kms_key_id
     created_at

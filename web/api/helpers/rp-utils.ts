@@ -10,6 +10,7 @@ import crypto from "crypto";
 import { keccak256, toUtf8Bytes } from "ethers";
 import { GraphQLClient } from "graphql-request";
 import { getSdk as getFetchRpRegistrationSdk } from "./graphql/fetch-rp-registration.generated";
+import { resolveManagerAddress } from "./rp-manager";
 import { USER_OP_MAX_VALIDITY_MS } from "./user-operation";
 
 /**
@@ -115,6 +116,31 @@ function addressesEqual(a: string, b: string): boolean {
  */
 export type OnChainTrust = "trusted" | "untrusted" | "unknown";
 
+/** Resolve once per status request. Both registries use the same approved keys. */
+export async function resolveExpectedRpKeys(registration: {
+  mode: unknown;
+  initial_manager_address?: string | null;
+  initial_signer_address?: string | null;
+  manager_kms_key_id?: string | null;
+  signer_address?: string | null;
+}) {
+  if (registration.mode === "self_managed") {
+    return {
+      expectedManager: registration.initial_manager_address,
+      expectedSigner: registration.initial_signer_address,
+    };
+  }
+
+  // The KMS key may live outside the application's default AWS region.
+  const expectedManager = registration.manager_kms_key_id
+    ? await resolveManagerAddress(
+        registration.manager_kms_key_id,
+        process.env.RP_REGISTRY_KMS_REGION,
+      )
+    : null;
+  return { expectedManager, expectedSigner: registration.signer_address };
+}
+
 /**
  * Decides whether an on-chain RP reading describes *our* registration.
  *
@@ -133,38 +159,37 @@ export type OnChainTrust = "trusted" | "untrusted" | "unknown";
  * proof-context would keep serving the app's verified branding over the
  * attacker's OPRF signer. Both roles must match.
  *
- * A self-managed RP is owned end-to-end by the developer on-chain — the Portal
- * holds neither role and stores no expected address for either — so there is
- * nothing to compare against and on-chain is authoritative by definition. That
- * case keys off `mode` rather than off an absent `signer_address`: today the two
- * always coincide (the self-managed insert writes a null signer, and
- * switch-to-self-managed nulls `signer_address` and `manager_kms_key_id` in the
- * same mutation), but that is a convention spread across several files, and
- * inferring the mode from it would silently wedge every self-managed row's
- * status polling at `pending` the day someone starts recording the developer's
- * on-chain signer for display.
+ * Self-managed RPs must match the approved pair on first adoption, even
+ * when inactive. Once this registry has been bound, only its manager can
+ * change the keys. Production and staging establish that trust independently.
  */
 export function evaluateOnChainTrust({
   mode,
+  currentStatus,
   onChainManager,
   onChainSigner,
   expectedSigner,
   expectedManager,
 }: {
-  /**
-   * `rp_registration.mode` — "managed" or "self_managed". Typed `unknown`
-   * because that is what codegen produces for the Hasura enum; only equality
-   * against the two known values is needed here.
-   */
   mode: unknown;
+  currentStatus: string | null;
   onChainManager: string;
   onChainSigner: string;
   expectedSigner: string | null | undefined;
-  /** Portal's manager address; `null` when it could not be resolved. */
   expectedManager: string | null | undefined;
 }): OnChainTrust {
   if (mode === "self_managed") {
-    return "trusted";
+    if (
+      currentStatus === RpRegistrationStatus.Registered ||
+      currentStatus === RpRegistrationStatus.Deactivated
+    ) {
+      return "trusted";
+    }
+
+    // Legacy pending registrations have no approved addresses.
+    if (!expectedManager || !expectedSigner) {
+      return "unknown";
+    }
   }
 
   if (!expectedManager) {

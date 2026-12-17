@@ -123,7 +123,10 @@ beforeEach(async () => {
   });
   CheckUserIsOwnerInApp.mockResolvedValue({ team: [{ id: teamId }] });
   ClaimModeSwitchSlot.mockResolvedValue({
-    update_rp_registration: { affected_rows: 1 },
+    update_rp_registration: {
+      affected_rows: 1,
+      returning: [makeRegistration()],
+    },
   });
   RevertModeSwitchStatus.mockResolvedValue({
     update_rp_registration: { affected_rows: 1 },
@@ -159,6 +162,24 @@ describe("/api/hasura/switch-to-self-managed [authorization]", () => {
 
 // #region KMS key deletion guard
 describe("/api/hasura/switch-to-self-managed [key deletion]", () => {
+  it("releases the slot without transferring if the signer is missing", async () => {
+    ClaimModeSwitchSlot.mockResolvedValueOnce({
+      update_rp_registration: {
+        affected_rows: 1,
+        returning: [{ signer_address: null }],
+      },
+    });
+    const res = (await POST(
+      createMockRequest({
+        app_id: appId,
+        new_manager_address: newManagerAddress,
+      }),
+    ))!;
+    expect((await res.json()).extensions.code).toBe("missing_signer");
+    expect(RevertModeSwitchStatus).toHaveBeenCalledWith({ rp_id: rpId });
+    expect(submitTransferManagerTransactionMock).not.toHaveBeenCalled();
+  });
+
   it("schedules key deletion when the manager key is dedicated", async () => {
     const res = (await POST(
       createMockRequest({
@@ -172,6 +193,8 @@ describe("/api/hasura/switch-to-self-managed [key deletion]", () => {
     expect(UpdateModeSwitchResult).toHaveBeenCalledWith({
       rp_id: rpId,
       operation_hash: "0xophash",
+      initial_manager_address: newManagerAddress,
+      initial_signer_address: makeRegistration().signer_address,
     });
     expect(scheduleKeyDeletion).toHaveBeenCalledWith(
       expect.anything(),
@@ -196,6 +219,8 @@ describe("/api/hasura/switch-to-self-managed [key deletion]", () => {
     expect(UpdateModeSwitchResult).toHaveBeenCalledWith({
       rp_id: rpId,
       operation_hash: "0xophash",
+      initial_manager_address: newManagerAddress,
+      initial_signer_address: makeRegistration().signer_address,
     });
     expect(scheduleKeyDeletion).not.toHaveBeenCalled();
   });

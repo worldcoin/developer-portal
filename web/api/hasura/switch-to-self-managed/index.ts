@@ -51,7 +51,7 @@ const schema = yup
  * 2. Verifies the RP is in managed mode and registered
  * 3. Claims the mode-switch slot (prevents concurrent operations)
  * 4. Submits an updateRp transaction to transfer the manager on-chain
- * 5. Updates the DB to self_managed mode, clears KMS key and signer address
+ * 5. Updates the DB to self_managed mode, records the new manager and clears the KMS key
  * 6. Schedules KMS key deletion when the key is dedicated to this RP
  */
 export const POST = async (req: NextRequest) => {
@@ -198,6 +198,17 @@ export const POST = async (req: NextRequest) => {
     }
   };
 
+  const initialSigner = claimResult.returning[0]?.signer_address;
+  if (!initialSigner) {
+    await revertStatus();
+    return errorHasuraQuery({
+      req,
+      detail: "Cannot transfer an RP without a recorded signer.",
+      code: "missing_signer",
+      app_id,
+    });
+  }
+
   // TODO: remove after the RP manager key migration completes
   const migrationConflict = await abortIfManagerKeyMigrationInFlight({
     rpId: rpIdString,
@@ -276,6 +287,8 @@ export const POST = async (req: NextRequest) => {
       await getUpdateResultSdk(client).UpdateModeSwitchResult({
         rp_id: rpIdString,
         operation_hash: operationHash,
+        initial_manager_address: normalizeAddress(new_manager_address),
+        initial_signer_address: initialSigner,
       });
 
     if (!updatedRegistration) {

@@ -9,6 +9,8 @@ export type ClaimRpRegistrationMutationVariables = Types.Exact<{
   app_id: Types.Scalars["String"]["input"];
   mode: Types.Scalars["rp_registration_mode"]["input"];
   signer_address?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
+  initial_signer_address?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
+  initial_manager_address?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
 }>;
 
 export type ClaimRpRegistrationMutation = {
@@ -27,6 +29,8 @@ export const ClaimRpRegistrationDocument = gql`
     $app_id: String!
     $mode: rp_registration_mode!
     $signer_address: String
+    $initial_signer_address: String
+    $initial_manager_address: String
   ) {
     insert_rp_registration_one(
       object: {
@@ -34,6 +38,8 @@ export const ClaimRpRegistrationDocument = gql`
         app_id: $app_id
         mode: $mode
         signer_address: $signer_address
+        initial_manager_address: $initial_manager_address
+        initial_signer_address: $initial_signer_address
         status: pending
       }
       on_conflict: {

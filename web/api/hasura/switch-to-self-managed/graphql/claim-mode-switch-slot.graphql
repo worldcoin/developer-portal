@@ -9,6 +9,7 @@ mutation ClaimModeSwitchSlot($rp_id: String!) {
       app_id
       status
       manager_kms_key_id
+      signer_address
     }
   }
 }

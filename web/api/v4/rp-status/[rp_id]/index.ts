@@ -1,12 +1,12 @@
 import { errorResponse } from "@/api/helpers/errors";
 import { getAPIServiceGraphqlClient } from "@/api/helpers/graphql";
-import { resolveManagerAddress } from "@/api/helpers/rp-manager";
 import {
   readRpStatusCache,
   writeRpStatusCache,
 } from "@/api/helpers/rp-status-cache";
 import {
   evaluateOnChainTrust,
+  resolveExpectedRpKeys,
   isValidRpId,
   mapOnChainToDbStatus,
   type OnChainTrust,
@@ -145,20 +145,8 @@ export async function GET(
 
   const numericRpId = parseRpId(rpId);
 
-  // Address of the Portal's manager key for this row, resolved once and shared
-  // by the production and staging checks (the same manager key is used on both
-  // contracts). `null` here means "couldn't resolve", which evaluateOnChainTrust
-  // maps to `unknown` rather than `untrusted`.
-  // The region matters: manager keys are created in RP_REGISTRY_KMS_REGION, but
-  // getKMSClient defaults to AWS_REGION_NAME. If those differ, GetPublicKey fails
-  // for every managed row, every trust verdict becomes `unknown`, and no managed
-  // RP is ever promoted to `registered`.
-  const expectedManager = dbRecord.manager_kms_key_id
-    ? await resolveManagerAddress(
-        dbRecord.manager_kms_key_id,
-        process.env.RP_REGISTRY_KMS_REGION,
-      )
-    : null;
+  const { expectedManager, expectedSigner } =
+    await resolveExpectedRpKeys(dbRecord);
 
   // Fetch production on-chain state
   let productionStatus: string;
@@ -178,10 +166,11 @@ export async function GET(
 
     if (onChainRp.initialized) {
       productionTrust = evaluateOnChainTrust({
+        currentStatus: currentDbStatus,
         mode: dbRecord.mode,
         onChainManager: onChainRp.manager,
         onChainSigner: onChainRp.signer,
-        expectedSigner: dbRecord.signer_address,
+        expectedSigner,
         expectedManager,
       });
 
@@ -227,7 +216,7 @@ export async function GET(
             dbStatus: currentDbStatus,
             expectedManager,
             onChainManager: onChainRp.manager,
-            expectedSigner: dbRecord.signer_address,
+            expectedSigner,
             onChainSigner: onChainRp.signer,
           };
 
@@ -281,10 +270,11 @@ export async function GET(
 
       if (stagingOnChainRp.initialized) {
         stagingTrust = evaluateOnChainTrust({
+          currentStatus: currentDbStagingStatus,
           mode: dbRecord.mode,
           onChainManager: stagingOnChainRp.manager,
           onChainSigner: stagingOnChainRp.signer,
-          expectedSigner: dbRecord.signer_address,
+          expectedSigner,
           expectedManager,
         });
 
@@ -329,9 +319,7 @@ export async function GET(
     updatedAgeMs > USER_OP_MAX_VALIDITY_MS + PENDING_TIMEOUT_MS;
 
   // Sync DB status based on production contract only (never for deleted apps —
-  // see isAppDeleted above). Only when the on-chain reading is trusted (manager
-  // and signer are ours, or self-managed with no expected signer) — otherwise a
-  // foreign on-chain register() would clobber the row into `registered`.
+  // see isAppDeleted above). Require trust before adopting any on-chain state.
   if (
     !isAppDeleted &&
     productionInitialized &&
@@ -353,11 +341,7 @@ export async function GET(
     }
   }
 
-  // Sync staging status to DB when on-chain state differs. Only when we
-  // can trust on-chain (manager and signer are ours, or self-managed with no DB
-  // signer to compare against) — otherwise the on-chain "registered" reading
-  // would clobber a legit "pending"/"failed" that rotate-signer-key or
-  // rp-retry persisted while a rotation is in flight or after a failure.
+  // A production match does not establish ownership on staging.
   if (
     !isAppDeleted &&
     stagingRpcSucceeded &&

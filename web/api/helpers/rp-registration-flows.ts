@@ -103,12 +103,15 @@ export async function allocateRpRegistration({
   appId,
   mode,
   signerAddress,
+  managerAddress,
 }: {
   client: GraphQLClient;
   appId: string;
-  mode: "managed" | "self_managed";
-  signerAddress: string | null;
-}): Promise<RpRegistrationAllocationResult> {
+  signerAddress: string;
+} & (
+  | { mode: "managed"; managerAddress?: never }
+  | { mode: "self_managed"; managerAddress: string }
+)): Promise<RpRegistrationAllocationResult> {
   const primaryContractAddress = process.env.RP_REGISTRY_CONTRACT_ADDRESS;
   if (!primaryContractAddress) {
     return {
@@ -132,7 +135,12 @@ export async function allocateRpRegistration({
         rp_id: rpIdString,
         app_id: appId,
         mode,
-        signer_address: signerAddress,
+        ...(mode === "self_managed"
+          ? {
+              initial_manager_address: managerAddress,
+              initial_signer_address: signerAddress,
+            }
+          : { signer_address: signerAddress }),
       }));
     } catch (error) {
       if (isRpIdPrimaryKeyCollision(error)) {
