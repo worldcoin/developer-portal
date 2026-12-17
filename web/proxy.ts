@@ -1,4 +1,5 @@
 import { hasAdminAuthenticationEvidence } from "@/lib/admin-auth";
+import { isDashboardOrigin } from "@/lib/admin-auth/origin";
 import {
   getAllowedAppBaseUrls,
   getPrimaryAppBaseUrl,
@@ -298,6 +299,30 @@ export async function proxy(request: NextRequest) {
 
     if (!(await hasAdminAuthenticationEvidence(request.headers))) {
       return createAdminUnauthorizedResponse(request);
+    }
+
+    if (
+      isAdminApiPath(pathname) &&
+      !["GET", "HEAD", "OPTIONS"].includes(request.method)
+    ) {
+      if (!isDashboardOrigin(request)) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+
+      const mediaType = request.headers
+        .get("content-type")
+        ?.split(";", 1)[0]
+        .trim()
+        .toLowerCase();
+      if (
+        ["POST", "PUT", "PATCH"].includes(request.method) &&
+        mediaType !== "application/json"
+      ) {
+        return NextResponse.json(
+          { error: "Expected application/json" },
+          { status: 415 },
+        );
+      }
     }
 
     if (isDashboardRoot) {

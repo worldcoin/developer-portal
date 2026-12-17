@@ -1,6 +1,6 @@
-import { isSameOriginRequest } from "@/api/helpers/csrf";
 import { getInternalDashboardWriteGraphqlClientForUser } from "@/api/helpers/graphql";
 import { authenticateAdminRequest } from "@/lib/admin-auth";
+import { isDashboardOrigin } from "@/lib/admin-auth/origin";
 import { AdminHasuraRole } from "@/lib/admin-auth/types";
 import { logger } from "@/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,10 +21,7 @@ export async function PUT(
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (
-    admin.role !== AdminHasuraRole.Write ||
-    !(await isSameOriginRequest(req))
-  ) {
+  if (admin.role !== AdminHasuraRole.Write || !isDashboardOrigin(req)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

@@ -17,7 +17,11 @@ export const ApproveSandboxRequestButton = (props: { requestId: string }) => {
     try {
       const response = await fetch(
         `/api/admin/sandbox-requests/${props.requestId}/accept`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        },
       );
 
       if (!response.ok) {
