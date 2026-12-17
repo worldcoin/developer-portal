@@ -5,6 +5,7 @@ import { TypedDocumentNode as DocumentNode } from "@graphql-typed-document-node/
 export type RegisterRpMutationVariables = Types.Exact<{
   app_id: Types.Scalars["String"]["input"];
   mode?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
+  manager_address?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
   signer_address?: Types.InputMaybe<Types.Scalars["String"]["input"]>;
 }>;
 
@@ -51,6 +52,14 @@ export const RegisterRpDocument = {
           kind: "VariableDefinition",
           variable: {
             kind: "Variable",
+            name: { kind: "Name", value: "manager_address" },
+          },
+          type: { kind: "NamedType", name: { kind: "Name", value: "String" } },
+        },
+        {
+          kind: "VariableDefinition",
+          variable: {
+            kind: "Variable",
             name: { kind: "Name", value: "signer_address" },
           },
           type: { kind: "NamedType", name: { kind: "Name", value: "String" } },
@@ -77,6 +86,14 @@ export const RegisterRpDocument = {
                 value: {
                   kind: "Variable",
                   name: { kind: "Name", value: "mode" },
+                },
+              },
+              {
+                kind: "Argument",
+                name: { kind: "Name", value: "manager_address" },
+                value: {
+                  kind: "Variable",
+                  name: { kind: "Name", value: "manager_address" },
                 },
               },
               {

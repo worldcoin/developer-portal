@@ -5,9 +5,9 @@ import {
 } from "@/api/helpers/rp-retry";
 import { getAPIServiceGraphqlClient } from "@/api/helpers/graphql";
 import { logPortalEvent } from "@/api/helpers/portal-events";
-import { resolveManagerAddress } from "@/api/helpers/rp-manager";
 import {
   evaluateOnChainTrust,
+  resolveExpectedRpKeys,
   mapOnChainToDbStatus,
   type OnChainTrust,
   parseRpId,
@@ -783,15 +783,8 @@ const syncWorldIdRegistrationStatus = async (
   // proof-context branding to a foreign OPRF signer.
   let productionTrust: OnChainTrust = "unknown";
 
-  // Same manager key backs both contracts, so resolve it once. The region must
-  // be the one the key was created in (RP_REGISTRY_KMS_REGION) — getKMSClient
-  // otherwise defaults to AWS_REGION_NAME and every verdict becomes `unknown`.
-  const expectedManager = registration.manager_kms_key_id
-    ? await resolveManagerAddress(
-        registration.manager_kms_key_id,
-        process.env.RP_REGISTRY_KMS_REGION,
-      )
-    : null;
+  const { expectedManager, expectedSigner } =
+    await resolveExpectedRpKeys(registration);
 
   try {
     const productionRp = await getRpFromContract(
@@ -802,10 +795,11 @@ const syncWorldIdRegistrationStatus = async (
 
     if (productionRp.initialized) {
       productionTrust = evaluateOnChainTrust({
+        currentStatus: currentProductionStatus,
         mode: registration.mode,
         onChainManager: productionRp.manager,
         onChainSigner: productionRp.signer,
-        expectedSigner: registration.signer_address,
+        expectedSigner,
         expectedManager,
       });
 
@@ -825,7 +819,7 @@ const syncWorldIdRegistrationStatus = async (
             dbStatus: currentProductionStatus,
             expectedManager,
             onChainManager: productionRp.manager,
-            expectedSigner: registration.signer_address,
+            expectedSigner,
             onChainSigner: productionRp.signer,
           },
         );
@@ -934,10 +928,11 @@ const syncWorldIdRegistrationStatus = async (
       if (stagingRp.initialized) {
         const stagingTrusted =
           evaluateOnChainTrust({
+            currentStatus: currentStagingStatus,
             mode: registration.mode,
             onChainManager: stagingRp.manager,
             onChainSigner: stagingRp.signer,
-            expectedSigner: registration.signer_address,
+            expectedSigner,
             expectedManager,
           }) === "trusted";
 

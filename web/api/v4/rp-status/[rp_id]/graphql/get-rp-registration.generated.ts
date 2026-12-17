@@ -16,6 +16,8 @@ export type GetRpRegistrationQuery = {
     app_id: string;
     status: unknown;
     mode: unknown;
+    initial_manager_address?: string | null;
+    initial_signer_address?: string | null;
     signer_address?: string | null;
     manager_kms_key_id?: string | null;
     created_at: string;
@@ -34,6 +36,8 @@ export const GetRpRegistrationDocument = gql`
       app_id
       status
       mode
+      initial_manager_address
+      initial_signer_address
       signer_address
       manager_kms_key_id
       created_at

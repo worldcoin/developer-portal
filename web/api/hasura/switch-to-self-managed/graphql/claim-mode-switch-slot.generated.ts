@@ -19,6 +19,7 @@ export type ClaimModeSwitchSlotMutation = {
       app_id: string;
       status: unknown;
       manager_kms_key_id?: string | null;
+      signer_address?: string | null;
     }>;
   } | null;
 };
@@ -35,6 +36,7 @@ export const ClaimModeSwitchSlotDocument = gql`
         app_id
         status
         manager_kms_key_id
+        signer_address
       }
     }
   }

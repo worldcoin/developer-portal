@@ -30,6 +30,7 @@ jest.mock("@/lib/logger", () => ({
 const appId = "app_9cdd0a714aec9ed17dca660bc9ffe72a";
 const teamId = "team_dd2ecd36c6c45f645e8e5d9a31abdee1";
 const userId = "user_123";
+const managerAddress = "0x2222222222222222222222222222222222222222";
 const signerAddress = "0x1111111111111111111111111111111111111111";
 
 // Per-test knobs the default GraphQL mock reads. `beforeEach` resets them to a
@@ -137,12 +138,13 @@ describe("/api/hasura/register-rp [success]", () => {
     expect(callArg).not.toHaveProperty("teamId");
   });
 
-  it("creates a self-managed registration without requiring a rollout feature flag", async () => {
+  it("binds both approved addresses when allocating a self-managed RP", async () => {
     const res = (await POST(
       createMockRequest({
         app_id: appId,
         mode: "self_managed",
-        signer_address: null,
+        signer_address: signerAddress,
+        manager_address: managerAddress,
       }),
     ))!;
 
@@ -150,13 +152,16 @@ describe("/api/hasura/register-rp [success]", () => {
     const body = await res.json();
     expect(body.rp_id).toBe("rp_fedcba9876543210");
     expect(body.status).toBe("pending");
+    expect(body.manager_address).toBe(managerAddress);
+    expect(body.signer_address).toBe(signerAddress);
     // Self-managed skips the managed pipeline entirely.
     expect(submitManagedRpRegistrationMock).not.toHaveBeenCalled();
     expect(allocateRpRegistrationMock).toHaveBeenCalledWith(
       expect.objectContaining({
         appId,
         mode: "self_managed",
-        signerAddress: null,
+        signerAddress,
+        managerAddress,
       }),
     );
   });
@@ -190,7 +195,8 @@ describe("/api/hasura/register-rp [staging app migration]", () => {
       createMockRequest({
         app_id: appId,
         mode: "self_managed",
-        signer_address: null,
+        signer_address: signerAddress,
+        manager_address: managerAddress,
       }),
     ))!;
 
@@ -204,6 +210,25 @@ describe("/api/hasura/register-rp [staging app migration]", () => {
 
 // #region Signer validation
 describe("/api/hasura/register-rp [signer validation]", () => {
+  it.each([
+    [undefined, signerAddress],
+    [managerAddress, null],
+    ["invalid", signerAddress],
+    [`0x${"0".repeat(40)}`, signerAddress],
+    [managerAddress, `0x${"0".repeat(40)}`],
+  ])("rejects invalid self-managed roles (%s, %s)", async (manager, signer) => {
+    const res = (await POST(
+      createMockRequest({
+        app_id: appId,
+        mode: "self_managed",
+        manager_address: manager,
+        signer_address: signer,
+      }),
+    ))!;
+    expect((await res.json()).extensions.code).toBe("invalid_request");
+    expect(allocateRpRegistrationMock).not.toHaveBeenCalled();
+  });
+
   it("rejects the zero address as a managed signer", async () => {
     // `isAddress` accepts it, but an RP whose signer is the zero address can
     // never sign a proof request.
@@ -245,6 +270,20 @@ describe("/api/hasura/register-rp [signer validation]", () => {
 
 // #region Authorization (product guard — kept)
 describe("/api/hasura/register-rp [authorization]", () => {
+  it("does not allow a member to choose the self-managed keys", async () => {
+    authorizedTeam = [];
+    const res = (await POST(
+      createMockRequest({
+        app_id: appId,
+        mode: "self_managed",
+        manager_address: managerAddress,
+        signer_address: signerAddress,
+      }),
+    ))!;
+    expect((await res.json()).extensions.code).toBe("unauthorized");
+    expect(allocateRpRegistrationMock).not.toHaveBeenCalled();
+  });
+
   it("rejects registration when the user lacks ADMIN/OWNER on the team", async () => {
     authorizedTeam = [];
     const res = (await POST(

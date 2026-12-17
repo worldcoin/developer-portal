@@ -1153,19 +1153,13 @@ describe("/api/mcp", () => {
   });
 
   it("syncs World ID registration status from the production registry", async () => {
-    currentAppContextResponse = {
-      app: [
-        {
-          ...appContextResponse.app[0],
-          rp_registration: [
-            {
-              ...appContextResponse.app[0].rp_registration[0],
-              status: "pending",
-            },
-          ],
-        },
-      ],
-    };
+    setManagedRegistration("pending");
+    Object.assign(currentAppContextResponse.app[0].rp_registration[0], {
+      mode: "self_managed",
+      manager_kms_key_id: null,
+      initial_manager_address: "0x0000000000000000000000000000000000000002",
+      initial_signer_address: "0x0000000000000000000000000000000000000001",
+    });
 
     const res = await POST(
       callTool("get_world_id_registration_status", { app_id: appId }),
@@ -1188,6 +1182,43 @@ describe("/api/mcp", () => {
     expect(updateCall?.[1]).toEqual(
       expect.objectContaining({ rp_id: rpId, status: "registered" }),
     );
+  });
+
+  it("checks the self-managed addresses independently on each registry", async () => {
+    setManagedRegistration("pending");
+    const registration = currentAppContextResponse.app[0].rp_registration[0];
+    const manager = "0x0000000000000000000000000000000000000003";
+    Object.assign(registration, {
+      mode: "self_managed",
+      manager_kms_key_id: null,
+      initial_manager_address: manager,
+      initial_signer_address: registration.signer_address,
+      staging_status: "pending",
+    });
+    process.env.RP_REGISTRY_STAGING_CONTRACT_ADDRESS =
+      "0x0000000000000000000000000000000000000049";
+    mockGetRpFromContract.mockImplementation((_id, contract) => ({
+      initialized: true,
+      active: true,
+      manager:
+        contract === process.env.RP_REGISTRY_STAGING_CONTRACT_ADDRESS
+          ? manager
+          : "0xOtherManager",
+      signer: registration.signer_address,
+    }));
+    const response = await POST(
+      callTool("get_world_id_registration_status", { app_id: appId }),
+    );
+    const payload = JSON.parse((await response.json()).result.content[0].text);
+    expect(payload).toMatchObject({
+      production_status: "pending",
+      staging_status: "registered",
+    });
+    const operations = requestMock.mock.calls.map(([query]) =>
+      getOperationName(query),
+    );
+    expect(operations).not.toContain("UpdateRpStatus");
+    expect(operations).toContain("UpdateStagingStatus");
   });
 
   // #region Pending registration timeout

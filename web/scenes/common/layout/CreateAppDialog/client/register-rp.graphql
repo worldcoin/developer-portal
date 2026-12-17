@@ -1,5 +1,15 @@
-mutation RegisterRp($app_id: String!, $mode: String, $signer_address: String) {
-  register_rp(app_id: $app_id, mode: $mode, signer_address: $signer_address) {
+mutation RegisterRp(
+  $app_id: String!
+  $mode: String
+  $manager_address: String
+  $signer_address: String
+) {
+  register_rp(
+    app_id: $app_id
+    mode: $mode
+    manager_address: $manager_address
+    signer_address: $signer_address
+  ) {
     rp_id
     manager_address
     signer_address

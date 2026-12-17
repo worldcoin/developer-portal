@@ -1571,7 +1571,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       client,
       appId,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
 
     expect(result).toEqual({ ok: true, rpIdString: rpId });
@@ -1579,7 +1580,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       rp_id: rpId,
       app_id: appId,
       mode: "self_managed",
-      signer_address: null,
+      initial_signer_address: signerAddress,
+      initial_manager_address: managerAddress,
     });
     expect(getRpFromContractMock.mock.calls).toEqual([
       [numericRpId, "0xcontract"],
@@ -1596,7 +1598,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       client,
       appId,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
 
     expect(result).toMatchObject({ ok: false, code: "config_error" });
@@ -1647,7 +1650,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
               client,
               appId,
               mode,
-              signerAddress: null,
+              signerAddress,
+              managerAddress,
             });
 
       expect(res).toMatchObject({ ok: true, rpIdString: rpId });
@@ -1761,8 +1765,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       const res = await allocateRpRegistration({
         client,
         appId,
-        mode,
-        signerAddress: mode === "managed" ? signerAddress : null,
+        signerAddress,
+        ...(mode === "managed" ? { mode } : { mode, managerAddress }),
       });
 
       expect(res).toEqual({ ok: true, rpIdString: rpId });
@@ -1798,7 +1802,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       client,
       appId,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
 
     expect(res).toEqual({ ok: true, rpIdString: secondId });
@@ -1844,7 +1849,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       client,
       appId,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
 
     expect(res).toEqual({ ok: true, rpIdString: secondId });
@@ -1872,7 +1878,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       client,
       appId,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
 
     expect(res).toEqual({ ok: true, rpIdString: secondId });
@@ -1903,7 +1910,8 @@ describe("submitManagedRpRegistration [rp_id collision guard]", () => {
       client,
       appId,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
 
     expect(res).toMatchObject({ ok: false, code: "db_error" });

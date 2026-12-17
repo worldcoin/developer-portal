@@ -138,7 +138,7 @@ actions:
           value_from_env: INTERNAL_ENDPOINTS_SECRET
     permissions:
       - role: user
-    comment: Register an RP (Relying Party) for an app with managed mode
+    comment: Register an RP for an app. Self-managed registrations require manager_address and signer_address.
   - name: retry_rp
     definition:
       kind: synchronous

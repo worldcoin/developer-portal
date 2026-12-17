@@ -7,6 +7,8 @@ type GraphQLClientRequestHeaders = RequestOptions["requestHeaders"];
 export type UpdateModeSwitchResultMutationVariables = Types.Exact<{
   rp_id: Types.Scalars["String"]["input"];
   operation_hash: Types.Scalars["String"]["input"];
+  initial_manager_address: Types.Scalars["String"]["input"];
+  initial_signer_address: Types.Scalars["String"]["input"];
 }>;
 
 export type UpdateModeSwitchResultMutation = {
@@ -23,7 +25,12 @@ export type UpdateModeSwitchResultMutation = {
 };
 
 export const UpdateModeSwitchResultDocument = gql`
-  mutation UpdateModeSwitchResult($rp_id: String!, $operation_hash: String!) {
+  mutation UpdateModeSwitchResult(
+    $rp_id: String!
+    $operation_hash: String!
+    $initial_manager_address: String!
+    $initial_signer_address: String!
+  ) {
     update_rp_registration_by_pk(
       pk_columns: { rp_id: $rp_id }
       _set: {
@@ -31,6 +38,8 @@ export const UpdateModeSwitchResultDocument = gql`
         manager_kms_key_id: null
         is_unique_manager_key: false
         signer_address: null
+        initial_manager_address: $initial_manager_address
+        initial_signer_address: $initial_signer_address
         operation_hash: $operation_hash
         staging_operation_hash: null
       }

@@ -19,6 +19,15 @@ import { NextRequest, NextResponse } from "next/server";
 import * as yup from "yup";
 import { getSdk as getAppInfoSdk } from "./graphql/get-app-info.generated";
 
+const address = yup
+  .string()
+  .strict()
+  .test(
+    "address",
+    "Expected a nonzero Ethereum address",
+    (value) => !value || (isAddress(value) && !isZeroAddress(value)),
+  );
+
 const schema = yup
   .object({
     app_id: yup.string().strict().required(),
@@ -27,27 +36,12 @@ const schema = yup
       .strict()
       .oneOf(["managed", "self_managed"])
       .default("managed"),
-    signer_address: yup
-      .string()
-      .strict()
-      .nullable()
-      .transform((value) => (value ? normalizeAddress(value) : value))
-      .when("mode", {
-        is: "managed",
-        then: (s) =>
-          s
-            .required("signer_address is required for managed mode")
-            .test(
-              "is-address",
-              "Invalid signer key. Must be 40 hex characters (0x followed by 40 characters)",
-              (value) => (value ? isAddress(value) : false),
-            )
-            .test(
-              "not-zero",
-              "Cannot use zero address as the signer",
-              (value) => !value || !isZeroAddress(value),
-            ),
-      }),
+    signer_address: address.required(),
+    manager_address: address.nullable().when("mode", {
+      is: "self_managed",
+      then: (field) => field.required(),
+      otherwise: (field) => field.oneOf([null]),
+    }),
   })
   .noUnknown();
 
@@ -110,7 +104,13 @@ export const POST = async (req: NextRequest) => {
     });
   }
 
-  const { app_id, mode: rawMode, signer_address } = parsedParams;
+  const {
+    app_id,
+    mode: rawMode,
+    manager_address,
+    signer_address,
+  } = parsedParams;
+  const signerAddress = normalizeAddress(signer_address);
   const mode = rawMode ?? "managed";
 
   const client = await getAPIServiceGraphqlClient();
@@ -152,13 +152,14 @@ export const POST = async (req: NextRequest) => {
     });
   }
 
-  // Self-managed: just create the DB record. No KMS / on-chain work.
   if (mode === "self_managed") {
+    const managerAddress = normalizeAddress(manager_address!);
     const allocation = await allocateRpRegistration({
       client,
       appId: app_id,
       mode: "self_managed",
-      signerAddress: null,
+      signerAddress,
+      managerAddress,
     });
     if (!allocation.ok) {
       return errorHasuraQuery({
@@ -175,8 +176,8 @@ export const POST = async (req: NextRequest) => {
     });
     return NextResponse.json({
       rp_id: rpIdString,
-      manager_address: null,
-      signer_address: null,
+      manager_address: managerAddress,
+      signer_address: signerAddress,
       status: RpRegistrationStatus.Pending,
       operation_hash: null,
     });
@@ -187,7 +188,7 @@ export const POST = async (req: NextRequest) => {
   const result = await submitManagedRpRegistration({
     client,
     appId: app_id,
-    signerAddress: signer_address!,
+    signerAddress,
     appName,
     isStaging: appInfo.is_staging,
   });

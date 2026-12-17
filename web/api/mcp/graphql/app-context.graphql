@@ -81,6 +81,8 @@ query McpAppContext($team_id: String!, $app_id: String!) {
       rp_id
       mode
       status
+      initial_manager_address
+      initial_signer_address
       signer_address
       manager_kms_key_id
       updated_at
