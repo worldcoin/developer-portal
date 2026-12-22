@@ -336,16 +336,13 @@ update_permissions:
         - support_link
         - supported_countries
         - supported_languages
-        - verification_status
         - whitelisted_addresses
         - world_app_button_text
         - world_app_description
       filter:
         _and:
           - verification_status:
-              _nin:
-                - verified
-                - awaiting_review
+              _eq: unverified
           - app:
               deleted_at:
                 _is_null: true
@@ -353,12 +350,7 @@ update_permissions:
               team:
                 id:
                   _eq: X-Hasura-Team-Id
-      check:
-        _and:
-          - verification_status:
-              _in:
-                - unverified
-                - awaiting_review
+      check: {}
   - role: reviewer
     permission:
       columns:
