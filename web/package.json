@@ -112,7 +112,7 @@
     "@types/request-ip": "^0.0.41",
     "dotenv": "^16.4.5",
     "eslint": "^8.57.1",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "15.5.31",
     "ioredis-mock": "^8.9.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^29.7.0",
